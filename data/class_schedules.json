@@ -1,0 +1,37 @@
+{
+  "schedules": [
+    {
+      "schedule_id": "SCH001",
+      "class_id": "IF201-A",
+      "academic_year": "2026/2027",
+      "term": "genap",
+      "session_type": "lecture",
+      "day": "senin",
+      "start_time": "08:00",
+      "end_time": "09:40",
+      "room": "R101"
+    },
+    {
+      "schedule_id": "SCH002",
+      "class_id": "IF202-A",
+      "academic_year": "2026/2027",
+      "term": "genap",
+      "session_type": "lecture",
+      "day": "selasa",
+      "start_time": "10:00",
+      "end_time": "11:40",
+      "room": "R102"
+    },
+    {
+      "schedule_id": "SCH003",
+      "class_id": "IF301-A",
+      "academic_year": "2026/2027",
+      "term": "genap",
+      "session_type": "lecture",
+      "day": "rabu",
+      "start_time": "13:00",
+      "end_time": "14:40",
+      "room": "R103"
+    }
+  ]
+}

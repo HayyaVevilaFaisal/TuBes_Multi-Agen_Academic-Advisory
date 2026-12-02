@@ -1,0 +1,32 @@
+{
+  "career_paths": [
+    {
+      "career_id": "CAR001",
+      "career_name": "AI Engineer",
+      "specialization": "Artificial Intelligence",
+      "recommended_courses": [
+        "IF301",
+        "IF302"
+      ],
+      "skills": [
+        "Python",
+        "Machine Learning",
+        "Data Analysis"
+      ]
+    },
+    {
+      "career_id": "CAR002",
+      "career_name": "Software Engineer",
+      "specialization": "Software Engineering",
+      "recommended_courses": [
+        "IF201",
+        "IF303"
+      ],
+      "skills": [
+        "Programming",
+        "Software Design",
+        "Testing"
+      ]
+    }
+  ]
+}

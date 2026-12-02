@@ -1,0 +1,28 @@
+{
+  "status": "success",
+  "agent": "advisor_agent",
+  "data": {
+    "analysis_type": "what_if",
+    "recommendation": "Pertimbangkan mengambil IF201 lebih awal bila tersedia",
+    "reasons": [
+      "IF201 menjadi prasyarat IF301 pada data simulasi"
+    ],
+    "risks": [
+      "Penundaan berpotensi menggeser IF301"
+    ],
+    "suggested_course_codes": [
+      "IF201"
+    ],
+    "next_steps": [
+      "Periksa penawaran IF301 semester mendatang"
+    ],
+    "assumptions": [
+      "Data penawaran semester mendatang belum tersedia"
+    ]
+  },
+  "message": null,
+  "sources": [
+    "curriculum.json",
+    "student_preferences.json"
+  ]
+}

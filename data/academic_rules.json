@@ -1,0 +1,40 @@
+{
+  "academic_rules": [
+    {
+      "curriculum_id": "K2024",
+      "rule_version": "SIM-2026-01",
+      "is_official": false,
+      "minimum_graduation_credits": 144,
+      "minimum_elective_credits": 18,
+      "minimum_graduation_gpa": 2.0,
+      "maximum_study_semesters": 14,
+      "passing_grades": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "credit_limits": [
+        {
+          "min_ips": 0.0,
+          "max_ips_exclusive": 2.0,
+          "max_credits": 15
+        },
+        {
+          "min_ips": 2.0,
+          "max_ips_exclusive": 3.0,
+          "max_credits": 18
+        },
+        {
+          "min_ips": 3.0,
+          "max_ips_inclusive": 4.0,
+          "max_credits": 21
+        }
+      ],
+      "retake_policy": {
+        "failed_courses_must_be_repeated": true
+      },
+      "notes": "Seluruh aturan ini data simulasi, bukan aturan akademik resmi UNPAR."
+    }
+  ]
+}

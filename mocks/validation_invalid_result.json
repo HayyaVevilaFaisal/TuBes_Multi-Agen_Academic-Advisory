@@ -1,0 +1,29 @@
+{
+  "status": "success",
+  "agent": "validation_agent",
+  "data": {
+    "plan_id": "PLAN001",
+    "is_valid": false,
+    "violations": [
+      {
+        "code": "not_offered",
+        "message": "Kelas IF201-A dibatalkan berdasarkan pengumuman ANN001 pada data simulasi.",
+        "course_codes": [
+          "IF201"
+        ],
+        "class_ids": [
+          "IF201-A"
+        ]
+      }
+    ],
+    "total_sks_checked": 6,
+    "checked_at": "2026-12-02T15:00:00+07:00"
+  },
+  "message": null,
+  "sources": [
+    "academic_rules.json",
+    "course_offerings.json",
+    "class_schedules.json",
+    "academic_announcements.json"
+  ]
+}

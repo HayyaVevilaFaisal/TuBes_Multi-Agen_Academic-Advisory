@@ -1,0 +1,17 @@
+{
+  "announcements": [
+    {
+      "announcement_id": "ANN001",
+      "date": "2026-12-02",
+      "type": "class_cancellation",
+      "class_id": "IF201-A",
+      "academic_year": "2026/2027",
+      "term": "genap",
+      "title": "Skenario pembatalan kelas IF201-A",
+      "description": "Pengumuman simulasi untuk menguji validasi dan perencanaan ulang.",
+      "status": "scenario_only",
+      "applied": false,
+      "notes": "Default tidak diterapkan agar PLAN001 sesuai validation_result.json. Untuk skenario validation_invalid_result.json, aktifkan pembatalan dan perbarui status kelas secara konsisten."
+    }
+  ]
+}

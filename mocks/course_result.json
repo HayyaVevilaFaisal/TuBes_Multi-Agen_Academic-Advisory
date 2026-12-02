@@ -1,0 +1,61 @@
+{
+  "status": "success",
+  "agent": "course_analysis_agent",
+  "data": {
+    "student_id": "M001",
+    "eligible_courses": [
+      {
+        "course_code": "IF201",
+        "credits": 3,
+        "priority": "high",
+        "reason": "Prasyarat IF101 telah lulus",
+        "available_classes": [
+          {
+            "class_id": "IF201-A",
+            "available_seats": 5,
+            "schedule": [
+              {
+                "day": "senin",
+                "start_time": "08:00",
+                "end_time": "09:40"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "course_code": "IF202",
+        "credits": 3,
+        "priority": "medium",
+        "reason": "Tidak memiliki prasyarat pada data simulasi",
+        "available_classes": [
+          {
+            "class_id": "IF202-A",
+            "available_seats": 10,
+            "schedule": [
+              {
+                "day": "selasa",
+                "start_time": "10:00",
+                "end_time": "11:40"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "ineligible_courses": [
+      {
+        "course_code": "IF301",
+        "reason_code": "prerequisite_missing",
+        "reason": "Belum lulus IF201"
+      }
+    ],
+    "data_as_of": "2026-12-02"
+  },
+  "message": null,
+  "sources": [
+    "curriculum.json",
+    "course_offerings.json",
+    "class_schedules.json"
+  ]
+}

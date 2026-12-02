@@ -1,0 +1,39 @@
+{
+  "academic_records": [
+    {
+      "student_id": "M001",
+      "gpa": 3.4,
+      "latest_ips": 3.3,
+      "total_credits_passed": 60,
+      "record_scope": "partial_demo",
+      "notes": "Riwayat mata kuliah hanya contoh parsial; 54 SKS sebelumnya direpresentasikan sebagai kredit transfer simulasi dan tidak otomatis memenuhi prasyarat mata kuliah tertentu. IPK/IPS merupakan nilai ringkasan simulasi yang tidak dihitung dari contoh nilai parsial.",
+      "transfer_credits_recognized": 54,
+      "semesters": [
+        {
+          "semester": 4,
+          "academic_year": "2025/2026",
+          "term": "genap",
+          "semester_gpa": 3.3,
+          "credits_taken": 9,
+          "courses": [
+            {
+              "course_code": "IF101",
+              "grade": "A",
+              "credits": 3
+            },
+            {
+              "course_code": "IF102",
+              "grade": "B",
+              "credits": 3
+            },
+            {
+              "course_code": "IF103",
+              "grade": "E",
+              "credits": 3
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

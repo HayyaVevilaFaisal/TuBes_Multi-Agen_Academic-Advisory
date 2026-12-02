@@ -1,0 +1,22 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# macOS
+.DS_Store
+
+# Local configuration
+.env
+.env.*
+
+# Runtime data
+memory/sessions/
+logs/*.log
+logs/*.jsonl
+
+# Editors
+.vscode/
+.idea/

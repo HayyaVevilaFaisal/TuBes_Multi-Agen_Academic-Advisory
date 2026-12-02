@@ -1,0 +1,115 @@
+{
+  "curricula": [
+    {
+      "curriculum_id": "K2024",
+      "year": 2024,
+      "program": "Informatika",
+      "catalog_scope": "partial_demo",
+      "notes": "Daftar kurikulum hanya contoh parsial; tidak boleh dianggap daftar lengkap persyaratan lulus.",
+      "courses": [
+        {
+          "course_code": "IF101",
+          "course_name": "Pemrograman Dasar",
+          "credits": 3,
+          "recommended_semester": 1,
+          "course_type": "wajib",
+          "description": "Dasar pemrograman dan algoritma.",
+          "prerequisites": []
+        },
+        {
+          "course_code": "IF102",
+          "course_name": "Matematika Diskret",
+          "credits": 3,
+          "recommended_semester": 1,
+          "course_type": "wajib",
+          "description": "Logika dan struktur matematika diskret.",
+          "prerequisites": []
+        },
+        {
+          "course_code": "IF103",
+          "course_name": "Struktur Data",
+          "credits": 3,
+          "recommended_semester": 2,
+          "course_type": "wajib",
+          "description": "Struktur data dasar.",
+          "prerequisites": [
+            {
+              "any_of": [
+                "IF101"
+              ]
+            }
+          ]
+        },
+        {
+          "course_code": "IF201",
+          "course_name": "Pemrograman Lanjut",
+          "credits": 3,
+          "recommended_semester": 5,
+          "course_type": "wajib",
+          "description": "Konsep pemrograman lanjut.",
+          "prerequisites": [
+            {
+              "any_of": [
+                "IF101"
+              ]
+            }
+          ]
+        },
+        {
+          "course_code": "IF202",
+          "course_name": "Analisis Data Dasar",
+          "credits": 3,
+          "recommended_semester": 5,
+          "course_type": "wajib",
+          "description": "Pengolahan dan analisis data.",
+          "prerequisites": []
+        },
+        {
+          "course_code": "IF301",
+          "course_name": "Pengembangan Sistem Cerdas",
+          "credits": 3,
+          "recommended_semester": 6,
+          "course_type": "pilihan",
+          "description": "Pengembangan aplikasi cerdas.",
+          "prerequisites": [
+            {
+              "any_of": [
+                "IF201"
+              ]
+            }
+          ]
+        },
+        {
+          "course_code": "IF302",
+          "course_name": "Pembelajaran Mesin",
+          "credits": 3,
+          "recommended_semester": 6,
+          "course_type": "pilihan",
+          "description": "Dasar pembelajaran mesin.",
+          "prerequisites": [
+            {
+              "any_of": [
+                "IF202"
+              ]
+            }
+          ]
+        },
+        {
+          "course_code": "IF303",
+          "course_name": "Rekayasa Perangkat Lunak",
+          "credits": 3,
+          "recommended_semester": 6,
+          "course_type": "pilihan",
+          "description": "Analisis dan perancangan perangkat lunak.",
+          "prerequisites": [
+            {
+              "any_of": [
+                "IF201"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "students": [
+    {
+      "student_id": "M001",
+      "name": "Mahasiswa Simulasi",
+      "program": "Informatika",
+      "entry_year": 2024,
+      "current_semester": 5,
+      "curriculum_id": "K2024",
+      "academic_status": "aktif"
+    }
+  ]
+}

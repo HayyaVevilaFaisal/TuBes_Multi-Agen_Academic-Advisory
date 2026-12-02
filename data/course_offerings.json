@@ -1,0 +1,46 @@
+{
+  "offerings": [
+    {
+      "academic_year": "2026/2027",
+      "term": "genap",
+      "course_code": "IF201",
+      "classes": [
+        {
+          "class_id": "IF201-A",
+          "lecturer": "Dosen Simulasi A",
+          "capacity": 40,
+          "enrolled": 35,
+          "status": "open"
+        }
+      ]
+    },
+    {
+      "academic_year": "2026/2027",
+      "term": "genap",
+      "course_code": "IF202",
+      "classes": [
+        {
+          "class_id": "IF202-A",
+          "lecturer": "Dosen Simulasi B",
+          "capacity": 30,
+          "enrolled": 20,
+          "status": "open"
+        }
+      ]
+    },
+    {
+      "academic_year": "2026/2027",
+      "term": "genap",
+      "course_code": "IF301",
+      "classes": [
+        {
+          "class_id": "IF301-A",
+          "lecturer": "Dosen Simulasi C",
+          "capacity": 30,
+          "enrolled": 10,
+          "status": "open"
+        }
+      ]
+    }
+  ]
+}

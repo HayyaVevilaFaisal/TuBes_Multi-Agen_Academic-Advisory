@@ -1,0 +1,17 @@
+{
+  "status": "success",
+  "agent": "validation_agent",
+  "data": {
+    "plan_id": "PLAN001",
+    "is_valid": true,
+    "violations": [],
+    "total_sks_checked": 6,
+    "checked_at": "2026-12-02T15:00:00+07:00"
+  },
+  "message": null,
+  "sources": [
+    "academic_rules.json",
+    "course_offerings.json",
+    "class_schedules.json"
+  ]
+}

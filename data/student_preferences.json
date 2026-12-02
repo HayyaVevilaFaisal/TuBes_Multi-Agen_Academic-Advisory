@@ -1,0 +1,26 @@
+{
+  "preferences": [
+    {
+      "student_id": "M001",
+      "preferred_credits": 21,
+      "graduation_target_semester": 8,
+      "interests": [
+        "Artificial Intelligence"
+      ],
+      "career_goal": "AI Engineer",
+      "preferred_days": [
+        "senin",
+        "selasa",
+        "rabu"
+      ],
+      "unavailable_times": [
+        {
+          "day": "jumat",
+          "start_time": "08:00",
+          "end_time": "12:00"
+        }
+      ],
+      "strict_schedule": true
+    }
+  ]
+}

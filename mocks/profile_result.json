@@ -1,0 +1,34 @@
+{
+  "status": "success",
+  "agent": "profile_agent",
+  "data": {
+    "student_id": "M001",
+    "current_semester": 5,
+    "curriculum_id": "K2024",
+    "gpa": 3.4,
+    "latest_ips": 3.3,
+    "total_credits_passed": 60,
+    "max_sks": 21,
+    "passed_courses": [
+      "IF101",
+      "IF102"
+    ],
+    "failed_courses": [
+      "IF103"
+    ],
+    "incomplete_required_courses": [
+      "IF103",
+      "IF201",
+      "IF202"
+    ],
+    "graduation_requirements_remaining": [
+      "SKS wajib belum terpenuhi",
+      "SKS pilihan belum terpenuhi"
+    ]
+  },
+  "message": null,
+  "sources": [
+    "students.json",
+    "academic_records.json"
+  ]
+}

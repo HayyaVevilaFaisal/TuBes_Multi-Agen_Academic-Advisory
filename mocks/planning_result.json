@@ -1,0 +1,40 @@
+{
+  "status": "success",
+  "agent": "planning_agent",
+  "data": {
+    "student_id": "M001",
+    "semester_plans": [
+      {
+        "plan_id": "PLAN001",
+        "academic_year": "2026/2027",
+        "term": "genap",
+        "total_sks": 6,
+        "courses": [
+          {
+            "course_code": "IF201",
+            "class_id": "IF201-A",
+            "credits": 3
+          },
+          {
+            "course_code": "IF202",
+            "class_id": "IF202-A",
+            "credits": 3
+          }
+        ],
+        "rationale": "Keduanya memenuhi prasyarat dan jadwal simulasi tidak bentrok",
+        "tradeoffs": [
+          "SKS di bawah target karena dataset contoh terbatas"
+        ]
+      }
+    ],
+    "graduation_plan": null,
+    "assumptions": [
+      "Contoh hanya memuat dua mata kuliah eligible"
+    ]
+  },
+  "message": null,
+  "sources": [
+    "curriculum.json",
+    "student_preferences.json"
+  ]
+}
