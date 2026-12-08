@@ -57,6 +57,7 @@ class EligibleCourse(TypedDict):
     priority: Priority
     reason: str
     available_classes: list[ClassOption]
+    course_type: NotRequired[Literal["wajib", "pilihan"]]
 
 
 class IneligibleCourse(TypedDict):
@@ -65,10 +66,29 @@ class IneligibleCourse(TypedDict):
     reason: str
 
 
+class CreditProgressBreakdown(TypedDict):
+    minimum_required: int | None
+    known_passed: int | None
+    remaining: int | None
+
+
+class GraduationCreditProgress(TypedDict):
+    status: Literal["complete", "incomplete", "unknown"]
+    rules_official: bool
+    total_credits: CreditProgressBreakdown
+    required_course_credits: CreditProgressBreakdown
+    elective_credits: CreditProgressBreakdown
+    unclassified_transfer_credits: int
+    catalog_complete: bool
+    transcript_complete: bool
+    limitations: list[str]
+
+
 class PlanCourse(TypedDict):
     course_code: str
     class_id: str
     credits: int
+    course_type: NotRequired[Literal["wajib", "pilihan"]]
 
 
 class SemesterPlan(TypedDict):
@@ -125,6 +145,7 @@ class ProfileData(TypedDict):
     failed_courses: list[str]
     incomplete_required_courses: list[str]
     graduation_requirements_remaining: list[str]
+    graduation_credit_progress: NotRequired[GraduationCreditProgress]
 
 
 ProfileOutput = AgentResponse[ProfileData]
@@ -152,6 +173,7 @@ class PlanningInput(TypedDict):
     preferences: Preferences
     planning_mode: PlanType
     revision_feedback: NotRequired[list[Violation]]
+    credit_check_target_courses: NotRequired[list[str]]
 
 
 class PlanningData(TypedDict):
@@ -170,6 +192,18 @@ class ValidationInput(TypedDict):
     plan: SemesterPlan
     target_academic_year: str
     target_term: Literal["ganjil", "genap", "pendek"]
+    graduation_plan: NotRequired[GraduationPlan | None]
+    credit_check_target_courses: NotRequired[list[str]]
+
+
+class GraduationCreditValidation(TypedDict):
+    status: Literal["verified", "incomplete", "unknown"]
+    rules_official: bool
+    target_courses: list[str]
+    total_credits_satisfied: bool | None
+    required_course_credits_satisfied: bool | None
+    elective_credits_satisfied: bool | None
+    limitations: list[str]
 
 
 class ValidationData(TypedDict):
@@ -178,6 +212,7 @@ class ValidationData(TypedDict):
     violations: list[Violation]
     total_sks_checked: int
     checked_at: str  # ISO 8601
+    graduation_credit_validation: NotRequired[GraduationCreditValidation]
 
 
 ValidationOutput = AgentResponse[ValidationData]
@@ -198,6 +233,10 @@ class AdvisorInput(TypedDict):
     validated_plans: list[SemesterPlan]
     graduation_plan: GraduationPlan | None
     what_if_change: WhatIfChange | None
+    course_analysis: NotRequired[CourseData | None]
+    what_if_plan: NotRequired[SemesterPlan | None]
+    what_if_validation: NotRequired[ValidationData | None]
+    graduation_credit_validation: NotRequired[GraduationCreditValidation | None]
 
 
 class AdvisorData(TypedDict):
