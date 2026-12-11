@@ -243,6 +243,25 @@ Bila `main.py` sudah diimplementasikan dan disepakati sebagai entry point:
 
 ```bash
 python main.py
+### CLI Orchestrator & Advisor
+
+Entry point CLI menggunakan kontrak di `schemas.py`, data preferensi dari
+`data/student_preferences.json`, dan menyimpan konteks sesi di `memory/sessions/`.
+Aktivitas koordinasi dicatat di `logs/agent_activity.jsonl`. Pada tahap integrasi,
+Profile/Course/Planning/Validation memakai stub yang membaca fixture `mocks/`;
+Advisor menggunakan model Strands sesuai `config.py`.
+
+Jalankan dari root repository:
+
+```bash
+python main.py --student-id M001 --session-id demo
+```
+
+Gunakan `/bye` untuk mengakhiri sesi. Opsi `--mock-advisor` menjalankan fixture
+Advisor yang tersedia (saat ini hanya skenario *what-if*) tanpa menghubungi Ollama:
+
+```bash
+python main.py --student-id M001 --session-id demo --mock-advisor
 ```
 
 Tidak semua modul sudah tentu siap pada tahap awal. Kegagalan karena agen yang belum diimplementasikan perlu dibedakan dari kegagalan environment.
@@ -326,10 +345,59 @@ Sistem menggunakan **Centralized Orchestration**:
 | Rencana studi hingga lulus | Profile → Course Analysis → Planning → Validation → Advisor |
 | Analisis *what-if* | Profile → Course Analysis/Planning sesuai kebutuhan → Advisor |
 | Rekomendasi peminatan dan karier | Profile → Advisor |
+| Pemeriksaan apakah rencana karier memenuhi progres/SKS kelulusan | Profile → Course Analysis → Planning → Validation → Advisor |
 | Academic Recovery Planner | Profile → Course Analysis → Advisor; lanjut Planning/Validation jika dibutuhkan |
 | Perubahan jadwal/kuota | Course Analysis → Planning → Validation, menggunakan konteks profil/rencana yang ada |
 
-### 7.2 Validasi dan revisi rencana
+Untuk *what-if* berupa penundaan mata kuliah, Orchestrator mengeluarkan mata kuliah
+tersebut dari rencana semester tervalidasi, menghitung ulang SKS, lalu meminta
+Validation memeriksa rencana simulasi. Advisor menerima analisis mata kuliah,
+rencana simulasi, dan hasil validasinya. Ringkasan fakta what-if (daftar mata
+kuliah, SKS, validasi, serta selisih terhadap preferensi) dirender dari data
+terstruktur; narasi tambahan Advisor AI diberi label terpisah. Memory menyimpan
+rencana awal di `validated_plans` dan simulasi terakhir di `last_what_if`.
+Sistem tidak mengasumsikan mata kuliah
+tersedia pada semester berikutnya; ketersediaan mendatang harus berasal dari data.
+Simulasi saat ini mendukung penundaan mata kuliah. Aksi *what-if* lain meminta
+klarifikasi bahwa simulasinya belum didukung.
+
+Pada konsultasi karier, respons memisahkan fakta career mapping/kurikulum dari
+narasi Advisor AI. Progres SKS disertakan melalui `ProfileData.graduation_credit_progress`.
+Jika aturan atau transkrip belum lengkap, sisa SKS kategori wajib/pilihan ditampilkan
+sebagai belum dapat dihitung; sistem tidak menyimpulkan bahwa rekomendasi karier
+memenuhi syarat kelulusan. Untuk pertanyaan yang secara eksplisit meminta verifikasi
+SKS, narasi bebas Advisor AI disembunyikan kecuali ada hasil validasi yang mendukungnya.
+Rekomendasi karier biasa tidak otomatis menjalankan Planning/Validation; alur tambahan
+diperlukan bila mahasiswa meminta pemeriksaan syarat SKS atau kelulusan.
+
+### 7.2 Tanggung jawab pemeriksaan SKS per agen
+
+Pemeriksaan SKS kelulusan adalah tanggung jawab bersama dengan batas peran yang jelas.
+Jangan menyimpulkan pemenuhan syarat hanya dari jumlah SKS satu semester atau dari daftar
+mata kuliah rekomendasi karier.
+
+| Agen | Tanggung jawab terkait SKS | Input utama | Output yang harus tersedia |
+|---|---|---|---|
+| **Profile Agent** | Menghitung progres akademik dari transkrip terhadap kurikulum/aturan yang berlaku. Hitung SKS lulus total serta kategori wajib dan pilihan; keluarkan mata kuliah gagal/tidak lulus dari SKS lulus. Jangan mengategorikan kredit transfer bila rincian kategorinya tidak tersedia. | `students.json`, `academic_records.json`, `curriculum.json`, `academic_rules.json` | Profil menyertakan `graduation_credit_progress`: minimum aturan, SKS yang diketahui lulus, sisa yang dapat dihitung, status kelengkapan data/kurikulum/transkrip, status resmi aturan, dan batasan. Gunakan `null`/status `unknown` untuk angka yang tidak dapat dihitung, bukan angka tebakan. |
+| **Course Analysis Agent** | Memeriksa mata kuliah calon terhadap prasyarat, status lulus/gagal, penawaran, dan kelas. Menyediakan kategori kurikulum serta SKS per mata kuliah agar Planning dapat membedakan pemenuhan wajib/pilihan. | Profil, kurikulum, transkrip, penawaran, jadwal, dan kuota | Daftar eligible/ineligible berisi kode, SKS, `course_type` (`wajib`/`pilihan`), alasan, serta kelas tersedia. Agent ini tidak menyatakan seluruh syarat kelulusan terpenuhi. |
+| **Planning Agent** | Menyusun rencana semester atau hingga lulus dengan mempertimbangkan kekurangan SKS wajib/pilihan dan mata kuliah wajib yang belum lulus. Bedakan batas SKS semester dari minimum SKS kelulusan. | Progres dari Profile, Course Analysis, preferensi, mode rencana, dan masukan revisi | Rencana berisi mata kuliah, kategori, SKS, serta asumsi/kekurangan yang belum dapat ditutup oleh data. Jangan menjanjikan kelulusan bila katalog, aturan, atau transkrip tidak lengkap. |
+| **Validation Agent** | Memeriksa rencana semester terhadap batas maksimum SKS, prasyarat, penawaran, jadwal, dan kuota. Untuk rencana hingga lulus, periksa juga total minimum SKS, minimum pilihan, dan mata kuliah wajib berdasarkan aturan/kurikulum yang sama. | Profil, rencana, tahun/semester target, aturan dan data katalog | Status validasi dan pelanggaran terstruktur. Jika data untuk pemeriksaan tidak lengkap/tidak resmi, hasil harus menyebut `data_missing`/batasan; jangan mengembalikan lulus seolah-olah syarat kelulusan sudah terbukti. |
+| **Advisor Agent** | Menjelaskan progres, opsi, risiko, dan saran berdasarkan output agen akademik yang tersedia. Tidak menghitung atau mengesahkan SKS sendiri. | Profil/progres SKS, pemetaan karier, hasil perencanaan dan validasi yang relevan | Rekomendasi, alasan, risiko, langkah berikutnya, dan asumsi. Klaim pemenuhan SKS hanya boleh disampaikan bila hasil validasi eksplisit mendukungnya; selain itu nyatakan belum dapat dipastikan. |
+| **Orchestrator Agent** | Memilih dan mengurutkan agen. Untuk permintaan verifikasi SKS/kelulusan, memastikan hasil Profile, Course Analysis, Planning, dan Validation dikumpulkan sebelum Advisor merangkumnya. | Pesan, identitas/sesi, preferensi, dan konteks sesi | Jawaban yang memisahkan fakta terverifikasi, hal yang belum diketahui, dan saran AI. Tidak boleh mengubah narasi Advisor menjadi hasil validasi. |
+
+#### Kontrak dan aturan data yang dibutuhkan
+
+- `ProfileData.graduation_credit_progress` adalah tempat progres SKS. Breakdown minimum mencakup total, wajib, dan pilihan; setiap kategori menyimpan `minimum_required`, `known_passed`, dan `remaining` yang boleh `null` jika tidak diketahui.
+- `CourseData.eligible_courses` perlu menyediakan `course_type` dan `credits` untuk tiap mata kuliah. Jika kontrak saat ini belum memiliki kategori tersebut, perubahan `schemas.py`, mock, implementasi agen, dan tes harus dikoordinasikan bersama sebelum merge.
+- Data kurikulum harus mencakup seluruh mata kuliah dan kategori; `academic_rules.json` harus memiliki versi dan status resmi yang disepakati. Transkrip harus memetakan nilai lulus, mata kuliah gagal/ulang, SKS, dan kategori kredit transfer.
+- Kredit transfer yang tidak bisa dipetakan tidak boleh otomatis dihitung sebagai SKS wajib atau pilihan. Nyatakan jumlahnya sebagai belum terklasifikasi dan hitung hanya angka yang didukung data.
+- Data saat ini adalah `partial_demo` dan aturan `academic_rules.json` berstatus tidak resmi. Hasilnya hanya demonstrasi; angka dan status tersebut bukan ketentuan akademik resmi.
+
+#### Status implementasi saat ini
+
+Repository menyediakan field progres pada kontrak/mock Profile dan ringkasan berbasis data untuk konsultasi karier. Namun Profile/Planning/Validation bawaan masih stub/mock; perhitungan progres Profile belum berasal dari implementasi transkrip lengkap, dan validator belum membuktikan kelulusan secara dinamis. Karena itu nilai `success` atau `is_valid: true` dari fixture bukan bukti syarat SKS resmi telah terpenuhi. Sebelum integrasi final, setiap pemilik agen perlu mengganti stub dengan implementasi asli yang memenuhi tanggung jawab tabel di atas.
+
+### 7.3 Validasi dan revisi rencana
 
 1. Planning menghasilkan alternatif rencana.
 2. Orchestrator meminta Validation memeriksa prasyarat, batas SKS, bentrok jadwal, penawaran, dan kuota.
@@ -337,7 +405,7 @@ Sistem menggunakan **Centralized Orchestration**:
 4. Jika tidak valid, Validation mengembalikan `violations`; Orchestrator meneruskannya ke Planning untuk revisi.
 5. Batasi revisi **maksimal tiga kali**. Jika tetap gagal, jelaskan penyebab dan alternatif yang mungkin, tanpa mengklaim rencana sudah valid.
 
-### 7.3 Memory, context, dan log
+### 7.4 Memory, context, dan log
 
 - Orchestrator mempertahankan konteks percakapan untuk konsultasi multi-turn.
 - Simpan preferensi, target kelulusan, rencana sebelumnya, dan riwayat berdasarkan `student_id` dan `session_id`.
@@ -369,29 +437,6 @@ python -m stubs.test_stubs
 ```
 
 Stub harus diganti dengan pemanggilan implementasi asli sebelum demonstrasi akhir. Jangan menyatakan hasil mock sebagai hasil analisis LLM atau hasil validasi nyata.
-
-### 8.1 Implementasi Profile dan Course Analysis
-
-Implementasi deterministik tersedia pada `agents/profile_agent.py` dan
-`agents/course_analysis_agent.py`. Keduanya menggunakan kontrak di `schemas.py`
-dan membaca JSON dari `data/`; pemanggilan tidak memerlukan Ollama.
-
-- `analyze_profile(ProfileInput)` menghitung mata kuliah lulus/gagal dari aturan nilai,
-  SKS maksimum dari IPS terakhir, serta persyaratan kurikulum yang masih diketahui.
-- `analyze_courses(CourseInput)` menganalisis mata kuliah yang ditawarkan pada
-  semester tujuan, prasyarat, jadwal, sisa kuota, dan pengumuman yang sudah
-  diterapkan. Pengumuman skenario dengan `applied: false` tidak mengubah hasil.
-- Karena data mahasiswa dan katalog saat ini parsial, respons menyertakan
-  peringatan dan tidak mengklaim bahwa hasilnya merupakan keputusan akademik resmi.
-- `stubs/agent_stubs.py` tetap menjadi stub berbasis mock untuk integrasi agen lain;
-  gunakan modul `agents` untuk hasil analisis data sesungguhnya.
-
-Jalankan pengujian implementasi dan stub dari root proyek:
-
-```bash
-python -m unittest discover -s tests -v
-python -m stubs.test_stubs
-```
 
 ## 9. Alur kerja Git untuk tiga anggota
 
