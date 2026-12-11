@@ -43,6 +43,9 @@ class Preferences(TypedDict):
     unavailable_times: list[TimeSlot]
     preferred_days: list[Day]
     strict_schedule: bool  # True: blok jadwal wajib; False: preferensi
+    requested_courses: NotRequired[list[str]]
+    max_class_days_per_week: NotRequired[int | None]
+    competencies: NotRequired[list[str]]
 
 
 class ClassOption(TypedDict):

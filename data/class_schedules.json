@@ -32,6 +32,204 @@
       "start_time": "13:00",
       "end_time": "14:40",
       "room": "R103"
+    },
+    {
+      "schedule_id": "SCH004",
+      "class_id": "IF103-A",
+      "academic_year": "2026/2027",
+      "term": "genap",
+      "session_type": "lecture",
+      "day": "rabu",
+      "start_time": "15:00",
+      "end_time": "16:40",
+      "room": "R104"
+    },
+    {
+      "schedule_id": "SCH005",
+      "class_id": "IF104-A",
+      "academic_year": "2026/2027",
+      "term": "genap",
+      "session_type": "lecture",
+      "day": "jumat",
+      "start_time": "08:00",
+      "end_time": "09:40",
+      "room": "R105"
+    },
+    {
+      "schedule_id": "SCH006",
+      "class_id": "IF204-A",
+      "academic_year": "2026/2027",
+      "term": "genap",
+      "session_type": "lecture",
+      "day": "kamis",
+      "start_time": "08:00",
+      "end_time": "09:40",
+      "room": "R106"
+    },
+    {
+      "schedule_id": "SCH007",
+      "class_id": "IF205-A",
+      "academic_year": "2026/2027",
+      "term": "genap",
+      "session_type": "lecture",
+      "day": "kamis",
+      "start_time": "10:00",
+      "end_time": "11:40",
+      "room": "R107"
+    },
+    {
+      "schedule_id": "SCH008",
+      "class_id": "IF206-A",
+      "academic_year": "2026/2027",
+      "term": "genap",
+      "session_type": "lecture",
+      "day": "rabu",
+      "start_time": "08:00",
+      "end_time": "09:40",
+      "room": "R108"
+    },
+    {
+      "schedule_id": "SCH009",
+      "class_id": "IF207-A",
+      "academic_year": "2026/2027",
+      "term": "genap",
+      "session_type": "lecture",
+      "day": "rabu",
+      "start_time": "09:00",
+      "end_time": "10:30",
+      "room": "R109"
+    },
+    {
+      "schedule_id": "SCH010",
+      "class_id": "IF207-B",
+      "academic_year": "2026/2027",
+      "term": "genap",
+      "session_type": "lecture",
+      "day": "selasa",
+      "start_time": "13:00",
+      "end_time": "14:40",
+      "room": "R110"
+    },
+    {
+      "schedule_id": "SCH011",
+      "class_id": "IF201-G-A",
+      "academic_year": "2026/2027",
+      "term": "ganjil",
+      "session_type": "lecture",
+      "day": "senin",
+      "start_time": "08:00",
+      "end_time": "09:40",
+      "room": "R201"
+    },
+    {
+      "schedule_id": "SCH012",
+      "class_id": "IF201-G-B",
+      "academic_year": "2026/2027",
+      "term": "ganjil",
+      "session_type": "lecture",
+      "day": "selasa",
+      "start_time": "08:00",
+      "end_time": "09:40",
+      "room": "R202"
+    },
+    {
+      "schedule_id": "SCH013",
+      "class_id": "IF202-G-A",
+      "academic_year": "2026/2027",
+      "term": "ganjil",
+      "session_type": "lecture",
+      "day": "selasa",
+      "start_time": "10:00",
+      "end_time": "11:40",
+      "room": "R203"
+    },
+    {
+      "schedule_id": "SCH014",
+      "class_id": "IF202-G-B",
+      "academic_year": "2026/2027",
+      "term": "ganjil",
+      "session_type": "lecture",
+      "day": "rabu",
+      "start_time": "13:00",
+      "end_time": "14:40",
+      "room": "R204"
+    },
+    {
+      "schedule_id": "SCH015",
+      "class_id": "IF208-G-A",
+      "academic_year": "2026/2027",
+      "term": "ganjil",
+      "session_type": "lecture",
+      "day": "rabu",
+      "start_time": "08:00",
+      "end_time": "09:40",
+      "room": "R205"
+    },
+    {
+      "schedule_id": "SCH016",
+      "class_id": "IF209-G-A",
+      "academic_year": "2026/2027",
+      "term": "ganjil",
+      "session_type": "lecture",
+      "day": "senin",
+      "start_time": "10:00",
+      "end_time": "11:40",
+      "room": "R206"
+    },
+    {
+      "schedule_id": "SCH017",
+      "class_id": "IF210-G-A",
+      "academic_year": "2026/2027",
+      "term": "ganjil",
+      "session_type": "lecture",
+      "day": "selasa",
+      "start_time": "13:00",
+      "end_time": "14:40",
+      "room": "R207"
+    },
+    {
+      "schedule_id": "SCH018",
+      "class_id": "IF211-G-A",
+      "academic_year": "2026/2027",
+      "term": "ganjil",
+      "session_type": "lecture",
+      "day": "rabu",
+      "start_time": "10:00",
+      "end_time": "11:40",
+      "room": "R208"
+    },
+    {
+      "schedule_id": "SCH019",
+      "class_id": "IF212-G-A",
+      "academic_year": "2026/2027",
+      "term": "ganjil",
+      "session_type": "lecture",
+      "day": "senin",
+      "start_time": "13:00",
+      "end_time": "14:40",
+      "room": "R209"
+    },
+    {
+      "schedule_id": "SCH020",
+      "class_id": "IF103-C",
+      "academic_year": "2027/2028",
+      "term": "ganjil",
+      "session_type": "lecture",
+      "day": "senin",
+      "start_time": "08:00",
+      "end_time": "09:40",
+      "room": "R301"
+    },
+    {
+      "schedule_id": "SCH021",
+      "class_id": "IF104-B",
+      "academic_year": "2027/2028",
+      "term": "genap",
+      "session_type": "lecture",
+      "day": "selasa",
+      "start_time": "08:00",
+      "end_time": "09:40",
+      "room": "R302"
     }
   ]
 }

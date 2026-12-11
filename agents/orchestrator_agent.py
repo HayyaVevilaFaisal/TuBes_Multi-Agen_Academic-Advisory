@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 # mengambil kontrak input-output seluruh agen dari schemas.py.
+from agents.agent_utils import result_text
 from schemas import (
     AdvisorInput,
     AdvisorOutput,
@@ -22,13 +23,12 @@ from schemas import (
     ValidationInput,
     ValidationOutput,
 )
-# mengambil fungsi stub sebagai pengganti sementara agen yang belum diimplementasikan.
-from stubs.agent_stubs import (
-    analyze_courses as stub_analyze_courses,
-    analyze_profile as stub_analyze_profile,
-    generate_study_plan as stub_generate_study_plan,
-    validate_study_plan as stub_validate_study_plan,
-)
+
+#mengimpor agen-agen yang ada untuk analisis profil, mata kuliah, perencanaan studi, dan validasi rencana studi.
+from agents.course_analysis_agent import analyze_courses
+from agents.planning_agent import generate_study_plan
+from agents.profile_agent import analyze_profile
+from agents.validation_agent import validate_study_plan
 
 # mendefinisikan tipe fungsi untuk menjaga kesesuaian input-output setiap agen.
 ProfileFunction = Callable[[ProfileInput], ProfileOutput]
@@ -36,11 +36,29 @@ CourseFunction = Callable[[CourseInput], CourseOutput]
 PlanningFunction = Callable[[PlanningInput], PlanningOutput]
 ValidationFunction = Callable[[ValidationInput], ValidationOutput]
 AdvisorFunction = Callable[[AdvisorInput], AdvisorOutput]
+IntentClassifier = Callable[[str], str | None]
 
 # menentukan direktori proyek, nama hari, dan pola kode mata kuliah.
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DAY_NAMES = ("senin", "selasa", "rabu", "kamis", "jumat", "sabtu")
 COURSE_CODE = re.compile(r"\b[A-Z]{2,}\d{3,}\b", re.IGNORECASE)
+_NON_BLOCKING_DEMO_LIMITATIONS = {
+    "Aturan akademik belum berstatus resmi; validasi tidak dapat dianggap sebagai bukti kelulusan.",
+    "Katalog kurikulum tidak lengkap; validasi akademik tidak dapat dianggap menyeluruh.",
+}
+
+
+def _is_demo_limitation_only(validation: dict[str, Any]) -> bool:
+    violations = validation.get("violations")
+    return isinstance(violations, list) and bool(violations) and all(
+        isinstance(item, dict)
+        and item.get("code") == "data_missing"
+        and not item.get("course_codes")
+        and not item.get("class_ids")
+        and item.get("message") in _NON_BLOCKING_DEMO_LIMITATIONS
+        for item in violations
+    )
+
 
 # memetakankata kunci pesan mahasiswa ke jenis permintaan (intent).
 ROUTES = {
@@ -104,19 +122,32 @@ class AcademicOrchestrator:
         planning_agent: PlanningFunction | None = None,
         validation_agent: ValidationFunction | None = None,
         advisor_agent: AdvisorFunction | None = None,
+        intent_classifier: IntentClassifier | None = None,
         data_dir: Path = PROJECT_ROOT / "data",
         memory_dir: Path = PROJECT_ROOT / "memory" / "sessions",
         log_path: Path = PROJECT_ROOT / "logs" / "agent_activity.jsonl",
     ) -> None:
-        self.profile_agent = profile_agent or stub_analyze_profile
-        self.course_agent = course_agent or stub_analyze_courses
-        self.planning_agent = planning_agent or stub_generate_study_plan
-        self.validation_agent = validation_agent or stub_validate_study_plan
+        #mengatur agen yang digunakan; jika tidak diberikan, gunakan agen default dari modul masing-masing.
+        self.profile_agent = (
+            profile_agent if profile_agent is not None else analyze_profile
+        )
+        self.course_agent = course_agent if course_agent is not None else analyze_courses
+        self.planning_agent = (
+            planning_agent if planning_agent is not None else generate_study_plan
+        )
+        self.validation_agent = (
+            validation_agent if validation_agent is not None else validate_study_plan
+        )
         if advisor_agent is None:
             from agents.advisor_agent import provide_advice
 
             advisor_agent = provide_advice
         self.advisor_agent = advisor_agent
+        self.intent_classifier = (
+            intent_classifier
+            if intent_classifier is not None
+            else _classify_intent_with_llm
+        )
         self.data_dir = Path(data_dir)
         self.memory_dir = Path(memory_dir)
         self.log_path = Path(log_path)
@@ -147,7 +178,16 @@ class AcademicOrchestrator:
 
         # memperbaharui preferensi dari pesan, mengenali intent, dan menyiapkan catatan proses.
         preferences = _update_preferences(preferences, payload["user_message"])
-        intent = _classify_intent(payload["user_message"])
+        try:
+            intent = _classify_intent(payload["user_message"])
+            if intent is None:
+                intent = self.intent_classifier(payload["user_message"])
+        except (OSError, ValueError) as error:
+            return _error_output(
+                student_id,
+                session_id,
+                f"Intent tidak dapat diklasifikasikan: {error}",
+            )
         traces: list[dict[str, Any]] = []
         sources = ["student_preferences.json"]
         agents_used = ["orchestrator_agent"]
@@ -215,15 +255,23 @@ class AcademicOrchestrator:
                     )
 
         # memilih rencana studi yang sudah tervalidasi.
+                available_plans = (
+                    planning_data.get("semester_plans", [])
+                    if planning_data
+                    else previous_plans
+                )
                 valid_plans = [
                     plan
-                    for plan in (
-                        planning_data.get("semester_plans", [])
-                        if planning_data
-                        else previous_plans
-                    )
+                    for plan in available_plans
                     if self._plan_is_valid(plan, validations, previous_plans)
                 ]
+                simulation_plans = [
+                    plan
+                    for plan in available_plans
+                    if self._plan_is_valid(plan, validations, previous_plans)
+                    or self._plan_has_only_demo_limitations(plan, validations)
+                ]
+                what_if_baseline = valid_plans or simulation_plans or previous_plans
 
         # memanggil Advisor Agent untuk konsultasi karier, what-if, recovery, dan kelulusan.
                 if intent in {
@@ -249,7 +297,7 @@ class AcademicOrchestrator:
                         None,
                     )
         # mendeteksi perubahan what-if lalu membangun dan memvalidasi rencana simulasi.
-                    change = _what_if_change(payload["user_message"], valid_plans or previous_plans)
+                    change = _what_if_change(payload["user_message"], what_if_baseline)
                     simulation_error = None
                     if advice_type == "what_if":
                         if change is None:
@@ -264,7 +312,7 @@ class AcademicOrchestrator:
                                 )
                         else:
                             what_if_plan, simulation_error = _build_what_if_plan(
-                                change, valid_plans or previous_plans
+                                change, what_if_baseline
                             )
 
                         if simulation_error is None and what_if_plan is not None:
@@ -290,7 +338,25 @@ class AcademicOrchestrator:
                             status = "needs_clarification"
                             response = questions[-1]
 
-                    if advice_type != "what_if" or what_if_validation is not None:
+                    if advice_type == "what_if":
+                        if what_if_validation is not None:
+                            status = "success"
+                            response = _what_if_response(
+                                what_if_baseline,
+                                what_if_plan,
+                                what_if_validation,
+                                course_analysis or {},
+                                preferences,
+                                data_dir=self.data_dir,
+                                curriculum_id=profile.get("curriculum_id"),
+                                target_academic_year=payload["target_academic_year"],
+                                target_term=payload["target_term"],
+                                baseline_is_verified=bool(valid_plans or previous_plans),
+                                course_names=_course_name_map(
+                                    self.data_dir, profile.get("curriculum_id")
+                                ),
+                            )
+                    else:
         # menyusun input Advisor Agent dari profil, preferensi, rencana, dan konteks percakapan.
                         advisor_payload: AdvisorInput = {
                             "student_id": student_id,
@@ -323,16 +389,7 @@ class AcademicOrchestrator:
                         )
                         advisor_data = _required_data(advisor_result, "advisor_agent")
                         status = "success"
-                        if intent == "what_if":
-                            response = _what_if_response(
-                                valid_plans or previous_plans,
-                                what_if_plan,
-                                what_if_validation,
-                                course_analysis or {},
-                                preferences,
-                                advisor_data,
-                            )
-                        elif intent in {"career", "credit_check"}:
+                        if intent in {"career", "credit_check"}:
                             sources.extend(
                                 ["curriculum.json", "academic_rules.json"]
                             )
@@ -354,6 +411,9 @@ class AcademicOrchestrator:
                                     course_analysis,
                                     planning_data,
                                     validations,
+                                    _course_name_map(
+                                        self.data_dir, profile.get("curriculum_id")
+                                    ),
                                 )
                                 + "\n"
                                 + response
@@ -362,7 +422,14 @@ class AcademicOrchestrator:
                 else:
                     status = "success"
                     response = _compose_response(
-                        intent, profile, course_analysis, planning_data, validations
+                        intent,
+                        profile,
+                        course_analysis,
+                        planning_data,
+                        validations,
+                        _course_name_map(
+                            self.data_dir, profile.get("curriculum_id")
+                        ),
                     )
 
         # Fungsi: Menyimpan rencana studi terbaru ke state sesi.
@@ -549,7 +616,10 @@ class AcademicOrchestrator:
                     agents_used,
                 )
                 validations.append(_required_data(validation_result, "validation_agent"))
-            if all(item.get("is_valid") is True for item in validations):
+            if all(
+                item.get("is_valid") is True or _is_demo_limitation_only(item)
+                for item in validations
+            ):
                 break
             if revision == 3:
                 break
@@ -566,6 +636,7 @@ class AcademicOrchestrator:
         agents_used: list[str],
     ) -> dict[str, Any]:
         try:
+            #memanggil agen dengan payload yang diberikan dan menangkap hasilnya.
             result = function(payload)
         except ValueError as error:
             traces.append(
@@ -620,6 +691,22 @@ class AcademicOrchestrator:
             if validation.get("plan_id") == plan.get("plan_id"):
                 return validation.get("is_valid") is True
         return plan in previous_plans
+
+    @staticmethod
+    def _plan_has_only_demo_limitations(
+        plan: dict[str, Any], validations: list[dict[str, Any]]
+    ) -> bool:
+        validation = next(
+            (
+                item
+                for item in validations
+                if item.get("plan_id") == plan.get("plan_id")
+            ),
+            None,
+        )
+        if validation is None:
+            return False
+        return _is_demo_limitation_only(validation)
 
 
 # Fungsi: Memeriksa agar ID mahasiswa/sesi memiliki format aman dan sesuai aturan.
@@ -682,6 +769,24 @@ def _validate_preferences(preferences: Any) -> None:
         raise ValueError("unavailable_times harus berupa daftar.")
     if not isinstance(preferences["strict_schedule"], bool):
         raise ValueError("strict_schedule harus berupa boolean.")
+    requested_courses = preferences.get("requested_courses", [])
+    if not isinstance(requested_courses, list) or not all(
+        isinstance(code, str) and COURSE_CODE.fullmatch(code)
+        for code in requested_courses
+    ):
+        raise ValueError("requested_courses harus berupa daftar kode mata kuliah.")
+    max_days = preferences.get("max_class_days_per_week")
+    if max_days is not None and (
+        isinstance(max_days, bool)
+        or not isinstance(max_days, int)
+        or not 1 <= max_days <= 6
+    ):
+        raise ValueError("max_class_days_per_week harus berupa integer antara 1 dan 6.")
+    competencies = preferences.get("competencies", [])
+    if not isinstance(competencies, list) or not all(
+        isinstance(item, str) for item in competencies
+    ):
+        raise ValueError("competencies harus berupa daftar string.")
 
 
 # Fungsi: Mendeteksi permintaan perubahan SKS, target lulus, dan jadwal dari pesan mahasiswa.
@@ -725,6 +830,62 @@ def _classify_intent(message: str) -> str | None:
     if any(term in normalized for term in ("saran", "rekomendasi", "nasihat")):
         return "general"
     return None
+
+# Menggunakan LLM untuk mengklasifikasikan intent mahasiswa dengan prompt sistem yang jelas.
+def _classify_intent_with_llm(message: str) -> str | None:
+    import httpx
+    from ollama import ResponseError
+    from strands import Agent
+
+    from config import get_model
+
+    system_prompt = """\
+Klasifikasikan permintaan mahasiswa ke tepat satu intent yang didukung sistem.
+Jangan menjawab pertanyaan atau mengarang data. Pilih hanya dari:
+- profile: kondisi atau kemajuan akademik mahasiswa
+- course_options: mata kuliah/kelas yang dapat diambil pada semester target
+- study_plan: rencana studi semester target
+- graduation_plan: rencana studi hingga lulus atau target kelulusan
+- credit_check: pemeriksaan pemenuhan SKS wajib/pilihan atau SKS kelulusan
+- what_if: konsekuensi jika menunda, gagal, mengulang, atau mengurangi beban SKS
+- career: peminatan atau rekomendasi karier
+- recovery: strategi pemulihan akademik
+- refresh_plan: memperbarui rencana karena perubahan jadwal, kuota, atau penawaran
+- general: pertanyaan akademik umum yang memerlukan Advisor
+
+Jika permintaan ambigu, di luar cakupan, atau tidak cocok dengan intent di atas,
+gunakan null. Kembalikan hanya JSON dengan bentuk {"intent": "profile"} atau
+{"intent": null}.
+"""
+    try:
+        result = Agent(
+            model=get_model(),
+            system_prompt=system_prompt,
+            callback_handler=None,
+        )(json.dumps({"user_message": message}, ensure_ascii=False))
+    except (httpx.HTTPError, ResponseError) as error:
+        raise ValueError(
+            f"Ollama gagal mengklasifikasikan intent: {error}"
+        ) from error
+
+    text = result_text(result).strip()
+    if text.startswith("```"):
+        text = text.removeprefix("```json").removeprefix("```").strip()
+        if text.endswith("```"):
+            text = text[:-3].strip()
+
+    parsed = json.loads(text)
+    if not isinstance(parsed, dict) or set(parsed) != {"intent"}:
+        raise ValueError(
+            "Klasifikasi intent harus berupa objek JSON dengan field intent."
+        )
+    intent = parsed["intent"]
+    allowed_intents = set(ROUTES) | {"general"}
+    if intent is None:
+        return None
+    if not isinstance(intent, str) or intent not in allowed_intents:
+        raise ValueError(f"Intent hasil LLM tidak didukung: {intent!r}.")
+    return intent
 
 
 # Fungsi: Mengubah permintaan what-if menjadi aksi terstruktur seperti gagal, ulang, tunda, atau kurangi SKS.
@@ -838,6 +999,24 @@ def _required_data(result: dict[str, Any], agent: str) -> dict[str, Any]:
     return data
 
 
+def _validation_status(validation: dict[str, Any] | None) -> str:
+    if validation is None:
+        return "belum tersedia"
+    if validation.get("is_valid") is True:
+        return "lulus"
+    if _is_demo_limitation_only(validation):
+        return "belum dapat diverifikasi secara resmi"
+    return "ditemukan pelanggaran"
+
+
+def _validation_issue_label(validation: dict[str, Any]) -> str:
+    return (
+        "Keterbatasan validasi"
+        if _is_demo_limitation_only(validation)
+        else "Pelanggaran"
+    )
+
+
 # Fungsi: Menyusun jawaban untuk hasil profil, pilihan mata kuliah, dan rencana studi.
 def _compose_response(
     intent: str,
@@ -845,31 +1024,54 @@ def _compose_response(
     course_data: dict[str, Any] | None,
     planning_data: dict[str, Any] | None,
     validations: list[dict[str, Any]],
+    course_names: dict[str, str] | None = None,
 ) -> str:
+    course_name_map = course_names or {}
     if intent == "profile":
-        return (
-            f"Semester {profile['current_semester']}; IPK {profile['gpa']}; "
-            f"IPS terakhir {profile.get('latest_ips')}; "
-            f"{profile['total_credits_passed']} SKS lulus dari data profil. "
-            f"Batas pengambilan saat ini {profile['max_sks']} SKS."
+        return "\n".join(
+            [
+                "Kondisi akademik",
+                f"- Semester saat ini: {profile['current_semester']}",
+                f"- IPK: {profile['gpa']}",
+                f"- IPS terakhir: {profile.get('latest_ips')}",
+                f"- SKS lulus menurut data profil: {profile['total_credits_passed']}",
+                f"- Batas pengambilan saat ini: {profile['max_sks']} SKS",
+            ]
         )
     if intent == "course_options":
         assert course_data is not None
         eligible = course_data.get("eligible_courses", [])
-        if not eligible:
-            return "Tidak ada mata kuliah eligible pada data penawaran yang tersedia."
-        return "Mata kuliah yang dapat dipertimbangkan: " + "; ".join(
-            f"{item['course_code']} ({item['credits']} SKS, prioritas {item['priority']})"
-            for item in eligible
-        )
+        lines = ["Mata kuliah yang dapat dipertimbangkan"]
+        if eligible:
+            lines.extend(
+                f"- {_eligible_course_summary(item, course_name_map)}"
+                for item in eligible
+            )
+        else:
+            lines.append("- Tidak ada mata kuliah eligible pada data penawaran.")
+        ineligible = course_data.get("ineligible_courses", [])
+        if ineligible:
+            lines.extend(
+                [
+                    "",
+                    "Tidak dapat diambil saat ini",
+                    *(
+                        f"- {_course_label(item['course_code'], course_name_map)}: "
+                        f"{item['reason']}"
+                        for item in ineligible
+                    ),
+                ]
+            )
+        return "\n".join(lines)
+
     assert planning_data is not None
     plans = planning_data.get("semester_plans", [])
-    lines = []
+    lines = ["Rencana studi"]
     if not plans:
         if not planning_data.get("graduation_plan"):
-            return "Planning Agent tidak menghasilkan alternatif rencana studi."
-        lines.append("Planning Agent tidak menghasilkan rencana semester saat ini.")
-    for plan in plans:
+            return "Rencana studi\n- Planning Agent tidak menghasilkan alternatif."
+        lines.extend(["", "- Tidak ada rencana untuk semester saat ini."])
+    for index, plan in enumerate(plans, start=1):
         validation = next(
             (
                 item
@@ -878,26 +1080,80 @@ def _compose_response(
             ),
             None,
         )
-        course_codes = ", ".join(
-            item["course_code"] for item in plan.get("courses", [])
+        lines.extend(
+            [
+                "",
+                f"Alternatif {index} — {plan['plan_id']}",
+                f"- Beban: {plan['total_sks']} SKS",
+                "- Mata kuliah:",
+            ]
         )
-        lines.append(
-            f"{plan['plan_id']}: {course_codes} — {plan['total_sks']} SKS; "
-            f"validasi {'lulus' if validation and validation.get('is_valid') else 'belum valid'}."
+        for item in plan.get("courses", []):
+            course_code = item["course_code"]
+            course_line = (
+                f"  - {_course_label(course_code, course_name_map)} "
+                f"({item['credits']} SKS)"
+            )
+            class_id = item.get("class_id")
+            if isinstance(class_id, str) and class_id:
+                course_line += f"; kelas {class_id}"
+            lines.append(course_line)
+        lines.append(f"- Status validasi: {_validation_status(validation)}.")
+        if plan.get("rationale"):
+            lines.append(f"- Ringkasan rencana: {plan['rationale']}")
+        lines.extend(
+            f"- Trade-off: {tradeoff}" for tradeoff in plan.get("tradeoffs", [])
         )
         if validation and not validation.get("is_valid"):
             lines.extend(
-                f"  Pelanggaran: {item['message']}"
+                f"- {_validation_issue_label(validation)}: {item['message']}"
                 for item in validation.get("violations", [])
             )
     graduation = planning_data.get("graduation_plan")
     if graduation:
-        lines.append(
-            "Perkiraan kelulusan: "
-            f"semester {graduation.get('estimated_graduation_semester')}; "
-            f"target feasible={graduation.get('feasible')}."
+        lines.extend(
+            [
+                "",
+                "Perkiraan kelulusan",
+                f"- Semester perkiraan: "
+                f"{graduation.get('estimated_graduation_semester')}",
+                f"- Target feasible: {graduation.get('feasible')}",
+            ]
         )
-        lines.extend(f"Asumsi: {item}" for item in graduation.get("assumptions", []))
+        lines.extend(
+            f"- Asumsi: {item}" for item in graduation.get("assumptions", [])
+        )
+        lines.extend(
+            f"- Batasan/risiko: {item}" for item in graduation.get("risks", [])
+        )
+    return "\n".join(lines)
+
+
+def _course_label(course_code: str, course_names: dict[str, str]) -> str:
+    course_name = course_names.get(course_code)
+    if course_name:
+        return f"{course_code} - {course_name}"
+    return course_code
+
+
+def _eligible_course_summary(
+    course: dict[str, Any], course_names: dict[str, str]
+) -> str:
+    priority_labels = {"high": "tinggi", "medium": "sedang", "low": "rendah"}
+    priority = priority_labels.get(course.get("priority"), "tidak diketahui")
+    lines = [
+        f"{_course_label(course['course_code'], course_names)} "
+        f"({course['credits']} SKS; prioritas {priority})"
+    ]
+    for class_option in course.get("available_classes", []):
+        schedules = ", ".join(
+            f"{slot['day']} {slot['start_time']}-{slot['end_time']}"
+            for slot in class_option.get("schedule", [])
+        ) or "jadwal tidak tersedia"
+        lines.append(
+            f"  - Kelas {class_option['class_id']}: {schedules}; "
+            f"sisa {class_option['available_seats']} kursi"
+        )
     return "\n".join(lines)
 
 
@@ -964,6 +1220,41 @@ def _career_course_codes(data_dir: Path, preferences: dict[str, Any]) -> list[st
     return courses
 
 
+def _course_name_map(data_dir: Path, curriculum_id: Any) -> dict[str, str]:
+    with (data_dir / "curriculum.json").open("r", encoding="utf-8") as file:
+        curriculum_data = json.load(file)
+    curricula = curriculum_data.get("curricula") if isinstance(curriculum_data, dict) else None
+    if not isinstance(curricula, list):
+        raise ValueError("Format data/curriculum.json tidak valid.")
+    curriculum = next(
+        (
+            item
+            for item in curricula
+            if isinstance(item, dict) and item.get("curriculum_id") == curriculum_id
+        ),
+        None,
+    )
+    if curriculum is None:
+        return {}
+    courses = curriculum.get("courses")
+    if not isinstance(courses, list):
+        raise ValueError("Daftar mata kuliah kurikulum tidak valid.")
+
+    names: dict[str, str] = {}
+    for course in courses:
+        if not isinstance(course, dict):
+            raise ValueError("Format mata kuliah kurikulum tidak valid.")
+        course_code = course.get("course_code")
+        course_name = course.get("course_name")
+        if (
+            isinstance(course_code, str)
+            and isinstance(course_name, str)
+            and course_name.strip()
+        ):
+            names[course_code] = course_name.strip()
+    return names
+
+
 def _career_advice_response(
     data_dir: Path,
     profile: dict[str, Any],
@@ -1009,14 +1300,76 @@ def _career_advice_response(
         None,
     )
 
-    lines = ["Informasi berdasarkan data yang tersedia:"]
+    lines = ["Ringkasan konsultasi karier"]
     if selected_path is None:
-        lines.append("Data career_mapping tidak memiliki jalur yang cocok dengan preferensi.")
-    else:
-        lines.append(
-            f"Jalur karier: {selected_path.get('career_name')} "
-            f"({selected_path.get('career_id')})."
+        lines.extend(
+            [
+                "",
+                "Jalur karier",
+                "- Data career_mapping tidak memiliki jalur yang cocok dengan preferensi.",
+            ]
         )
+    else:
+        lines.extend(
+            [
+                "",
+                "Jalur karier",
+                f"- Jalur karier: {selected_path.get('career_name')} "
+                f"({selected_path.get('career_id')}).",
+            ]
+        )
+        skills = selected_path.get("skills", [])
+        if not isinstance(skills, list) or not all(
+            isinstance(skill, str) for skill in skills
+        ):
+            raise ValueError("skills pada career_mapping tidak valid.")
+        if skills:
+            lines.extend(
+                [
+                    "",
+                    "Keterampilan yang disarankan dari career_mapping",
+                    *(f"- {skill}" for skill in skills),
+                ]
+            )
+            competencies = preferences.get("competencies")
+            if competencies is None:
+                lines.extend(
+                    [
+                        "",
+                        "Kecocokan kompetensi",
+                        "- Data kompetensi mahasiswa belum tersedia; kesenjangan "
+                        "keterampilan belum dapat dinilai.",
+                    ]
+                )
+            elif not isinstance(competencies, list) or not all(
+                isinstance(item, str) for item in competencies
+            ):
+                raise ValueError("competencies harus berupa daftar string.")
+            else:
+                known_competencies = {
+                    item.strip().casefold() for item in competencies if item.strip()
+                }
+                matched = [
+                    skill
+                    for skill in skills
+                    if skill.casefold() in known_competencies
+                ]
+                gaps = [
+                    skill
+                    for skill in skills
+                    if skill.casefold() not in known_competencies
+                ]
+                lines.extend(["", "Kecocokan kompetensi"])
+                lines.extend(
+                    [f"- Sudah tercatat: {', '.join(matched)}."]
+                    if matched
+                    else ["- Belum ada keterampilan rekomendasi yang tercatat."]
+                )
+                lines.extend(
+                    [f"- Perlu dikembangkan: {', '.join(gaps)}."]
+                    if gaps
+                    else ["- Seluruh keterampilan rekomendasi tercatat."]
+                )
         course_codes = selected_path.get("recommended_courses", [])
         courses = curriculum.get("courses", []) if curriculum else []
         courses_by_code = {
@@ -1033,41 +1386,66 @@ def _career_advice_response(
             else:
                 credits = course.get("credits")
                 category = course.get("course_type", "tidak diketahui")
+                course_name = course.get("course_name")
+                course_label = (
+                    f"{code} - {course_name}"
+                    if isinstance(course_name, str) and course_name.strip()
+                    else code
+                )
                 details.append(
-                    f"{code} ({credits} SKS, jenis {category})"
+                    f"{course_label} ({credits} SKS, jenis {category})"
                 )
                 if isinstance(credits, int):
                     category_totals[category] = (
                         category_totals.get(category, 0) + credits
                     )
-        lines.append(
-            "Mata kuliah yang direkomendasikan career_mapping: "
-            + (", ".join(details) if details else "tidak tercantum")
-            + "."
+        lines.extend(
+            [
+                "",
+                "Mata kuliah rekomendasi",
+                *(
+                    [f"- {detail}" for detail in details]
+                    if details
+                    else ["- Tidak tercantum di career_mapping."]
+                ),
+            ]
         )
         if category_totals:
-            lines.append(
-                "Jumlah SKS mata kuliah rekomendasi yang tercatat di katalog: "
-                + ", ".join(
-                    f"{credits} SKS {category}"
-                    for category, credits in sorted(category_totals.items())
-                )
-                + ". Ini bukan hasil validasi syarat kelulusan."
+            lines.extend(
+                [
+                    "- Jumlah SKS yang tercatat di katalog: "
+                    + ", ".join(
+                        f"{credits} SKS {category}"
+                        for category, credits in sorted(category_totals.items())
+                    )
+                    + ".",
+                    "- Jumlah tersebut bukan hasil validasi syarat kelulusan.",
+                ]
             )
         if curriculum and curriculum.get("catalog_scope") != "complete":
-            lines.append(
-                "Katalog kurikulum bersifat parsial; daftar dan total SKS di atas "
-                "bukan bukti pemenuhan syarat kelulusan."
+            lines.extend(
+                [
+                    "",
+                    "Catatan",
+                    "- Katalog kurikulum bersifat parsial; daftar dan total SKS "
+                    "bukan bukti pemenuhan syarat kelulusan.",
+                ]
             )
+        lines.append(
+            "- Pemetaan karier hanya memberi rekomendasi dan tidak menjamin mata "
+            "kuliah ditawarkan pada semester target. Periksa penawaran dan "
+            "jadwal kelas melalui menu 2."
+        )
 
     progress = profile.get("graduation_credit_progress")
     if isinstance(progress, dict):
+        lines.extend(["", "Progres akademik"])
         total = progress.get("total_credits", {})
         elective = progress.get("elective_credits", {})
         required = progress.get("required_course_credits", {})
         if isinstance(total, dict):
             lines.append(
-                "Progres SKS total dari profil: "
+                "- Progres SKS total: "
                 f"{total.get('known_passed')} dari "
                 f"{total.get('minimum_required')} SKS; "
                 f"sisa tercatat {total.get('remaining')} SKS."
@@ -1080,7 +1458,7 @@ def _career_advice_response(
                 else "belum dapat dihitung"
             )
             lines.append(
-                "Progres SKS pilihan: minimum "
+                "- Progres SKS pilihan: minimum "
                 f"{elective.get('minimum_required')} SKS; "
                 f"SKS lulus yang diketahui {elective.get('known_passed')}; "
                 f"sisa {elective_remaining_text}."
@@ -1093,23 +1471,28 @@ def _career_advice_response(
                 else "belum dapat dihitung"
             )
             lines.append(
-                "Progres mata kuliah wajib yang diketahui: "
+                "- Progres mata kuliah wajib yang diketahui: "
                 f"{required.get('known_passed')} SKS lulus; "
                 "sisa total wajib "
                 f"{required_remaining_text}."
             )
         if progress.get("status") != "complete":
             lines.append(
-                "Kesimpulan pemenuhan SKS wajib/pilihan belum dapat dipastikan "
+                "- Kesimpulan pemenuhan SKS wajib/pilihan belum dapat dipastikan "
                 "karena data progres atau kurikulum belum lengkap."
             )
         for limitation in progress.get("limitations", []):
-            lines.append(f"Batasan data: {limitation}")
+            lines.append(f"- Batasan data: {limitation}")
         if progress.get("rules_official") is False:
-            lines.append("Aturan SKS yang digunakan berstatus simulasi, bukan resmi.")
+            lines.append("- Aturan SKS yang digunakan berstatus simulasi, bukan resmi.")
     elif rule is None or rule.get("is_official") is False:
-        lines.append(
-            "Pemenuhan syarat SKS belum dapat diverifikasi dari data resmi yang tersedia."
+        lines.extend(
+            [
+                "",
+                "Progres akademik",
+                "- Pemenuhan syarat SKS belum dapat diverifikasi dari data resmi "
+                "yang tersedia.",
+            ]
         )
 
     credit_verification_requested = any(
@@ -1117,12 +1500,13 @@ def _career_advice_response(
         for term in ("sks", "kredit", "wajib", "pilihan", "memenuhi", "syarat kelulusan")
     )
     if credit_verification_requested:
+        lines.extend(["", "Pemeriksaan syarat SKS"])
         if (
             isinstance(credit_validation, dict)
             and credit_validation.get("status") == "verified"
             and credit_validation.get("rules_official") is True
         ):
-            lines.append("Hasil validasi SKS resmi:")
+            lines.append("- Hasil validasi SKS resmi:")
             for field, label in (
                 ("total_credits_satisfied", "Syarat SKS total"),
                 ("required_course_credits_satisfied", "Syarat SKS wajib"),
@@ -1130,38 +1514,52 @@ def _career_advice_response(
             ):
                 value = credit_validation.get(field)
                 if isinstance(value, bool):
-                    lines.append(f"{label}: {'terpenuhi' if value else 'belum terpenuhi'}.")
+                    lines.append(
+                        f"- {label}: "
+                        f"{'terpenuhi' if value else 'belum terpenuhi'}."
+                    )
                 else:
-                    lines.append(f"{label}: belum dapat dipastikan.")
+                    lines.append(f"- {label}: belum dapat dipastikan.")
         else:
             lines.append(
-                "Hasil validasi SKS: belum dapat diverifikasi secara resmi."
+                "- Hasil validasi SKS: belum dapat diverifikasi secara resmi."
             )
             if isinstance(credit_validation, dict):
                 for limitation in credit_validation.get("limitations", []):
                     if isinstance(limitation, str):
-                        lines.append(f"Batasan validasi: {limitation}")
+                        lines.append(f"- Batasan validasi: {limitation}")
             lines.append(
-                "Narasi bebas Advisor AI tidak ditampilkan untuk pemeriksaan ini "
+                "- Narasi bebas Advisor AI tidak ditampilkan untuk pemeriksaan ini "
                 "karena belum ada hasil validasi resmi yang membuktikan pemenuhan SKS."
             )
     else:
         recommendation = advisor_data.get("recommendation")
         if isinstance(recommendation, str) and recommendation.strip():
-            lines.append(
-                "Saran tambahan Advisor AI (narasi model, belum diverifikasi): "
-                + recommendation.strip()
+            lines.extend(
+                [
+                    "",
+                    "Saran tambahan Advisor AI (narasi model, belum diverifikasi)",
+                    f"- {recommendation.strip()}",
+                ]
             )
-        lines.extend(
-            f"Alasan dari Advisor AI (narasi model): {item}"
+        reasons = [
+            item
             for item in advisor_data.get("reasons", [])
             if isinstance(item, str) and item.strip()
-        )
-        lines.extend(
-            f"Langkah dari Advisor AI (narasi model): {item}"
+        ]
+        if reasons:
+            lines.extend(
+                ["", "Alasan (narasi model)", *(f"- {item}" for item in reasons)]
+            )
+        next_steps = [
+            item
             for item in advisor_data.get("next_steps", [])
             if isinstance(item, str) and item.strip()
-        )
+        ]
+        if next_steps:
+            lines.extend(
+                ["", "Langkah lanjutan (narasi model)", *(f"- {item}" for item in next_steps)]
+            )
     return "\n".join(lines)
 
 
@@ -1171,23 +1569,22 @@ def _what_if_response(
     validation: dict[str, Any],
     course_analysis: dict[str, Any],
     preferences: dict[str, Any],
-    advisor_data: dict[str, Any],
+    *,
+    data_dir: Path,
+    curriculum_id: Any,
+    target_academic_year: str,
+    target_term: str,
+    baseline_is_verified: bool = True,
+    course_names: dict[str, str],
 ) -> str:
     baseline_id = simulated_plan["plan_id"].removesuffix("-WHATIF")
     baseline = next(
         (plan for plan in baseline_plans if plan.get("plan_id") == baseline_id),
         None,
     )
-    baseline_courses = (
-        ", ".join(course["course_code"] for course in baseline.get("courses", []))
-        if baseline
-        else "tidak tersedia"
-    )
-    simulated_courses = ", ".join(
-        course["course_code"] for course in simulated_plan.get("courses", [])
-    ) or "tidak ada"
+    simulated_course_items = simulated_plan.get("courses", [])
     simulated_course_codes = {
-        course.get("course_code") for course in simulated_plan.get("courses", [])
+        course.get("course_code") for course in simulated_course_items
     }
     delayed_courses = (
         [
@@ -1198,75 +1595,231 @@ def _what_if_response(
         if baseline
         else []
     )
-    delayed_label = ", ".join(code for code in delayed_courses if code) or "mata kuliah"
+    delayed_label = ", ".join(
+        _course_label(code, course_names)
+        for code in delayed_courses
+        if isinstance(code, str)
+    ) or "mata kuliah"
     lines = [
-        f"Simulasi penundaan {delayed_label}:",
-        (
-            f"Rencana awal {baseline_id}: {baseline_courses} "
-            f"({baseline.get('total_sks', 0)} SKS)."
-            if baseline
-            else "Rencana awal tidak ditemukan pada memory sesi."
-        ),
-        (
-            f"Rencana simulasi {simulated_plan['plan_id']}: "
-            f"{simulated_courses} ({simulated_plan.get('total_sks', 0)} SKS)."
-        ),
+        "Simulasi perubahan rencana",
+        f"- Perubahan: penundaan {delayed_label}",
+        "",
+        "Rencana awal",
     ]
+    if baseline:
+        lines.extend(
+            [
+                f"- ID: {baseline_id}",
+                f"- Beban: {baseline.get('total_sks', 0)} SKS",
+                "- Mata kuliah:",
+            ]
+        )
+        lines.extend(
+            f"  - {_course_label(course['course_code'], course_names)} "
+            f"({course.get('credits', 0)} SKS)"
+            for course in baseline.get("courses", [])
+        )
+    else:
+        lines.append("- Rencana awal tidak ditemukan pada memory sesi.")
+
+    lines.extend(
+        [
+            "",
+            "Rencana simulasi",
+            f"- ID: {simulated_plan['plan_id']}",
+            f"- Beban: {simulated_plan.get('total_sks', 0)} SKS",
+            "- Mata kuliah:",
+        ]
+    )
+    lines.extend(
+        f"  - {_course_label(course['course_code'], course_names)} "
+        f"({course.get('credits', 0)} SKS)"
+        for course in simulated_course_items
+    )
+
+    lines.extend(["", "Validasi simulasi"])
+    if not baseline_is_verified:
+        lines.append(
+            "- Rencana awal hanya baseline simulasi; aturan atau katalog demo "
+            "belum cukup untuk menyatakan rencana valid secara resmi."
+        )
 
     is_valid = validation.get("is_valid")
     if is_valid is True:
-        lines.append("Validasi simulasi: lulus.")
-    else:
-        lines.append("Validasi simulasi: tidak lulus.")
+        lines.append("- Status: lulus.")
+    elif _is_demo_limitation_only(validation):
+        lines.append(
+            "- Status: belum dapat diverifikasi secara resmi karena aturan/"
+            "katalog yang digunakan masih data demo."
+        )
         lines.extend(
-            f"Pelanggaran: {item.get('message', 'Detail tidak tersedia.')}"
+            f"- Keterbatasan: {item.get('message', 'Detail tidak tersedia.')}"
+            for item in validation.get("violations", [])
+        )
+    else:
+        lines.append("- Status: ditemukan pelanggaran.")
+        lines.extend(
+            f"- Pelanggaran: {item.get('message', 'Detail tidak tersedia.')}"
             for item in validation.get("violations", [])
         )
 
+    fact_lines = []
     for course in course_analysis.get("eligible_courses", []):
         if course.get("course_code") in {
-            item.get("course_code") for item in simulated_plan.get("courses", [])
+            item.get("course_code") for item in simulated_course_items
         }:
-            lines.append(
-                f"Fakta data untuk {course['course_code']}: {course.get('reason', 'alasan tidak tersedia')}."
+            reason = course.get("reason")
+            if not isinstance(reason, str) or not reason.strip():
+                reason = "alasan tidak tersedia"
+            reason = reason.strip().rstrip(".")
+            fact_lines.append(
+                f"- {_course_label(course['course_code'], course_names)}: "
+                f"{reason}."
             )
+    if fact_lines:
+        lines.extend(["", "Fakta dari data", *fact_lines])
 
     preferred_credits = preferences.get("preferred_credits")
     simulated_credits = simulated_plan.get("total_sks")
     if isinstance(preferred_credits, int) and isinstance(simulated_credits, int):
         difference = preferred_credits - simulated_credits
         if difference > 0:
-            lines.append(
-                f"Beban simulasi {simulated_credits} SKS, "
-                f"{difference} SKS di bawah preferensi {preferred_credits} SKS."
+            credit_summary = (
+                f"- Beban simulasi: {simulated_credits} SKS "
+                f"({difference} SKS di bawah preferensi {preferred_credits} SKS)."
             )
         elif difference < 0:
-            lines.append(
-                f"Beban simulasi {simulated_credits} SKS, "
-                f"{abs(difference)} SKS di atas preferensi {preferred_credits} SKS."
+            credit_summary = (
+                f"- Beban simulasi: {simulated_credits} SKS "
+                f"({abs(difference)} SKS di atas preferensi {preferred_credits} SKS)."
             )
         else:
-            lines.append(
-                f"Beban simulasi sama dengan preferensi, yaitu {preferred_credits} SKS."
+            credit_summary = (
+                f"- Beban simulasi sama dengan preferensi: {preferred_credits} SKS."
             )
+        lines.extend(["", "Perbandingan beban SKS", credit_summary])
 
-    lines.append(
-        "Data saat ini tidak memastikan apakah mata kuliah yang ditunda "
-        "ditawarkan pada semester berikutnya."
+    impact_lines = _what_if_future_impact(
+        data_dir,
+        curriculum_id,
+        delayed_courses,
+        target_academic_year,
+        target_term,
+        course_names,
     )
-
-    recommendation = advisor_data.get("recommendation")
-    if isinstance(recommendation, str) and recommendation.strip():
-        lines.append(
-            "Saran tambahan Advisor AI (narasi model, bukan hasil validasi): "
-            + recommendation.strip()
-        )
+    lines.extend(["", "Dampak ke prasyarat dan semester berikutnya", *impact_lines])
     lines.extend(
-        f"Langkah tambahan Advisor AI (narasi model): {item}"
-        for item in advisor_data.get("next_steps", [])
-        if isinstance(item, str) and item.strip()
+        [
+            "",
+            "Dampak pada target kelulusan",
+            "- Penundaan mata kuliah dapat menggeser mata kuliah turunannya dan "
+            "berisiko memengaruhi waktu kelulusan.",
+            "- Semester kelulusan yang tepat belum dapat dipastikan karena katalog "
+            "kurikulum parsial dan penawaran masa depan terbatas.",
+        ]
     )
+
     return "\n".join(lines)
+
+
+def _what_if_future_impact(
+    data_dir: Path,
+    curriculum_id: Any,
+    delayed_courses: list[Any],
+    academic_year: str,
+    term: str,
+    course_names: dict[str, str],
+) -> list[str]:
+    with (data_dir / "curriculum.json").open("r", encoding="utf-8") as file:
+        curricula = json.load(file).get("curricula")
+    with (data_dir / "course_offerings.json").open("r", encoding="utf-8") as file:
+        offerings = json.load(file).get("offerings")
+    if not isinstance(curricula, list) or not isinstance(offerings, list):
+        raise ValueError("Format data kurikulum atau penawaran tidak valid.")
+    curriculum = next(
+        (
+            item for item in curricula
+            if isinstance(item, dict) and item.get("curriculum_id") == curriculum_id
+        ),
+        None,
+    )
+    courses = curriculum.get("courses", []) if curriculum else []
+    current_key = _term_order(academic_year, term)
+    delayed_codes = {
+        code for code in delayed_courses if isinstance(code, str)
+    }
+    impact_lines = []
+
+    def first_future_offering(course_code: str) -> str:
+        later_offerings = [
+            offering
+            for offering in offerings
+            if isinstance(offering, dict)
+            and offering.get("course_code") == course_code
+            and _term_order(
+                offering.get("academic_year", ""), offering.get("term", "")
+            ) > current_key
+        ]
+        later_offerings.sort(
+            key=lambda offering: _term_order(
+                offering.get("academic_year", ""), offering.get("term", "")
+            )
+        )
+        if not later_offerings:
+            return "belum tercatat"
+        return (
+            f"{later_offerings[0]['academic_year']} "
+            f"{later_offerings[0]['term']}"
+        )
+
+    for code in sorted(delayed_codes):
+        impact_lines.append(
+            f"- Pengulangan {_course_label(code, course_names)}: penawaran "
+            f"berikutnya yang tercatat {first_future_offering(code)}."
+        )
+
+    for course in courses:
+        if not isinstance(course, dict):
+            continue
+        code = course.get("course_code")
+        prerequisite_groups = course.get("prerequisites", [])
+        if not isinstance(code, str) or not isinstance(prerequisite_groups, list):
+            continue
+        if any(
+            isinstance(group, dict)
+            and bool(set(group.get("any_of", [])) & delayed_codes)
+            for group in prerequisite_groups
+        ):
+            first_term = first_future_offering(code)
+            requirement = (
+                "mata kuliah wajib"
+                if course.get("course_type") == "wajib"
+                else "mata kuliah turunan"
+            )
+            impact_lines.append(
+                f"- {_course_label(code, course_names)} ({requirement}) mensyaratkan "
+                f"{', '.join(sorted(delayed_codes))}; penawaran berikutnya yang "
+                f"tercatat: {first_term}."
+            )
+    if not any(
+        line.startswith("- ") and "mensyaratkan " in line
+        for line in impact_lines
+    ):
+        impact_lines.append(
+            "- Tidak ditemukan mata kuliah turunan langsung dalam katalog demo."
+        )
+    return impact_lines
+
+
+def _term_order(academic_year: Any, term: Any) -> int:
+    if not isinstance(academic_year, str) or not re.fullmatch(
+        r"\d{4}/\d{4}", academic_year
+    ):
+        return -1
+    term_order = {"ganjil": 0, "pendek": 1, "genap": 2}
+    if term not in term_order:
+        return -1
+    return int(academic_year[:4]) * 3 + term_order[term]
 
 
 # Fungsi: Menyimpan memory dan riwayat sesi ke file JSON.
