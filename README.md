@@ -388,14 +388,14 @@ mata kuliah rekomendasi karier.
 #### Kontrak dan aturan data yang dibutuhkan
 
 - `ProfileData.graduation_credit_progress` adalah tempat progres SKS. Breakdown minimum mencakup total, wajib, dan pilihan; setiap kategori menyimpan `minimum_required`, `known_passed`, dan `remaining` yang boleh `null` jika tidak diketahui.
-- `CourseData.eligible_courses` perlu menyediakan `course_type` dan `credits` untuk tiap mata kuliah. Jika kontrak saat ini belum memiliki kategori tersebut, perubahan `schemas.py`, mock, implementasi agen, dan tes harus dikoordinasikan bersama sebelum merge.
+- `CourseData.eligible_courses` menyediakan `credits` dan, bila diketahui, `course_type` (`wajib`/`pilihan`). Field kategori bersifat opsional selama transisi kontrak; sebelum integrasi final Course Analysis harus mengisinya dari kurikulum, lalu seluruh anggota menyelaraskan schema, mock, implementasi agen, dan tes.
 - Data kurikulum harus mencakup seluruh mata kuliah dan kategori; `academic_rules.json` harus memiliki versi dan status resmi yang disepakati. Transkrip harus memetakan nilai lulus, mata kuliah gagal/ulang, SKS, dan kategori kredit transfer.
 - Kredit transfer yang tidak bisa dipetakan tidak boleh otomatis dihitung sebagai SKS wajib atau pilihan. Nyatakan jumlahnya sebagai belum terklasifikasi dan hitung hanya angka yang didukung data.
 - Data saat ini adalah `partial_demo` dan aturan `academic_rules.json` berstatus tidak resmi. Hasilnya hanya demonstrasi; angka dan status tersebut bukan ketentuan akademik resmi.
 
 #### Status implementasi saat ini
 
-Repository menyediakan field progres pada kontrak/mock Profile dan ringkasan berbasis data untuk konsultasi karier. Namun Profile/Planning/Validation bawaan masih stub/mock; perhitungan progres Profile belum berasal dari implementasi transkrip lengkap, dan validator belum membuktikan kelulusan secara dinamis. Karena itu nilai `success` atau `is_valid: true` dari fixture bukan bukti syarat SKS resmi telah terpenuhi. Sebelum integrasi final, setiap pemilik agen perlu mengganti stub dengan implementasi asli yang memenuhi tanggung jawab tabel di atas.
+Repository menyediakan field progres pada kontrak/mock Profile dan route `credit_check` yang meneruskan mata kuliah target karier ke Planning dan Validation. Stub Validation secara sengaja mengembalikan status SKS `unknown`; status ini tidak boleh dianggap sebagai pemeriksaan kelulusan. Profile/Planning/Validation bawaan masih stub/mock; perhitungan progres Profile belum berasal dari implementasi transkrip lengkap, dan validator belum membuktikan kelulusan secara dinamis. Karena itu nilai `success` atau `is_valid: true` untuk validasi rencana semester bukan bukti syarat SKS kelulusan resmi terpenuhi. Sebelum integrasi final, setiap pemilik agen perlu mengganti stub dengan implementasi asli yang memenuhi tanggung jawab tabel di atas dan mengembalikan `graduation_credit_validation` hanya bila aturan serta data yang diperlukan tersedia.
 
 ### 7.3 Validasi dan revisi rencana
 

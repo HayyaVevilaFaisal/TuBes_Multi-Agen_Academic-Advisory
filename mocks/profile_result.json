@@ -24,7 +24,34 @@
     "graduation_requirements_remaining": [
       "SKS wajib belum terpenuhi",
       "SKS pilihan belum terpenuhi"
-    ]
+    ],
+    "graduation_credit_progress": {
+      "status": "incomplete",
+      "rules_official": false,
+      "total_credits": {
+        "minimum_required": 144,
+        "known_passed": 60,
+        "remaining": 84
+      },
+      "required_course_credits": {
+        "minimum_required": null,
+        "known_passed": 6,
+        "remaining": null
+      },
+      "elective_credits": {
+        "minimum_required": 18,
+        "known_passed": 0,
+        "remaining": null
+      },
+      "unclassified_transfer_credits": 54,
+      "catalog_complete": false,
+      "transcript_complete": false,
+      "limitations": [
+        "Aturan SKS pada dataset adalah simulasi, bukan aturan akademik resmi.",
+        "Kurikulum yang tersedia hanya mencakup sebagian mata kuliah.",
+        "Kategori wajib/pilihan dari 54 SKS transfer tidak tersedia sehingga sisa SKS pilihan tidak dapat dihitung."
+      ]
+    }
   },
   "message": null,
   "sources": [

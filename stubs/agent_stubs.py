@@ -74,10 +74,27 @@ def validate_study_plan(
     _check_student(payload["student_id"])
     if payload["profile"]["student_id"] != payload["student_id"]:
         raise ValueError("student_id pada profil dan payload berbeda")
-    if payload["plan"]["plan_id"] != "PLAN001":
+    if not payload["plan"]["plan_id"].startswith("PLAN001"):
         raise ValueError("Stub hanya menyediakan fixture PLAN001")
     filename = "validation_invalid_result.json" if simulate_invalid else "validation_result.json"
-    return load_mock(filename)  # type: ignore[return-value]
+    result = load_mock(filename)
+    result["data"]["plan_id"] = payload["plan"]["plan_id"]
+    result["data"]["total_sks_checked"] = payload["plan"]["total_sks"]
+    target_courses = payload.get("credit_check_target_courses", [])
+    if target_courses:
+        result["data"]["graduation_credit_validation"] = {
+            "status": "unknown",
+            "rules_official": False,
+            "target_courses": target_courses,
+            "total_credits_satisfied": None,
+            "required_course_credits_satisfied": None,
+            "elective_credits_satisfied": None,
+            "limitations": [
+                "Stub validator tidak menghitung pemenuhan SKS kelulusan.",
+                "Aturan dan data kurikulum yang tersedia hanya simulasi/parsial.",
+            ],
+        }
+    return result  # type: ignore[return-value]
 
 
 def provide_advice(payload: AdvisorInput) -> AdvisorOutput:
