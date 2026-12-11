@@ -108,6 +108,108 @@
               ]
             }
           ]
+        },
+        {
+          "course_code": "IF104",
+          "course_name": "Algoritma Lanjut (Simulasi)",
+          "credits": 3,
+          "recommended_semester": 3,
+          "course_type": "wajib",
+          "description": "Mata kuliah demo untuk menguji prasyarat yang belum terpenuhi.",
+          "prerequisites": [
+            {
+              "any_of": [
+                "IF103"
+              ]
+            }
+          ]
+        },
+        {
+          "course_code": "IF204",
+          "course_name": "Basis Data Lanjut (Simulasi)",
+          "credits": 3,
+          "recommended_semester": 6,
+          "course_type": "pilihan",
+          "description": "Mata kuliah demo dengan seluruh kelas penuh.",
+          "prerequisites": []
+        },
+        {
+          "course_code": "IF205",
+          "course_name": "Proyek Data (Simulasi)",
+          "credits": 3,
+          "recommended_semester": 6,
+          "course_type": "pilihan",
+          "description": "Mata kuliah demo dengan kelas yang dibatalkan.",
+          "prerequisites": []
+        },
+        {
+          "course_code": "IF206",
+          "course_name": "Interaksi Manusia dan Komputer (Simulasi)",
+          "credits": 3,
+          "recommended_semester": 6,
+          "course_type": "pilihan",
+          "description": "Mata kuliah demo untuk menguji bentrok jadwal.",
+          "prerequisites": []
+        },
+        {
+          "course_code": "IF207",
+          "course_name": "Komputasi Terdistribusi (Simulasi)",
+          "credits": 3,
+          "recommended_semester": 6,
+          "course_type": "pilihan",
+          "description": "Memiliki satu kelas bentrok dan satu alternatif kelas.",
+          "prerequisites": []
+        },
+        {
+          "course_code": "IF208",
+          "course_name": "Sistem Operasi (Simulasi)",
+          "credits": 3,
+          "recommended_semester": 4,
+          "course_type": "wajib",
+          "description": "Mata kuliah demo untuk perencanaan semester reguler.",
+          "prerequisites": []
+        },
+        {
+          "course_code": "IF209",
+          "course_name": "Jaringan Komputer (Simulasi)",
+          "credits": 3,
+          "recommended_semester": 4,
+          "course_type": "wajib",
+          "description": "Mata kuliah demo dengan prasyarat Struktur Data.",
+          "prerequisites": [
+            {"any_of": ["IF103"]}
+          ]
+        },
+        {
+          "course_code": "IF210",
+          "course_name": "Basis Data (Simulasi)",
+          "credits": 3,
+          "recommended_semester": 4,
+          "course_type": "wajib",
+          "description": "Mata kuliah demo dengan prasyarat Matematika Diskret.",
+          "prerequisites": [
+            {"any_of": ["IF102"]}
+          ]
+        },
+        {
+          "course_code": "IF211",
+          "course_name": "Pemrograman Web (Simulasi)",
+          "credits": 3,
+          "recommended_semester": 4,
+          "course_type": "wajib",
+          "description": "Mata kuliah demo untuk menguji batasan jadwal.",
+          "prerequisites": [
+            {"any_of": ["IF103"]}
+          ]
+        },
+        {
+          "course_code": "IF212",
+          "course_name": "Statistika Komputasi (Simulasi)",
+          "credits": 3,
+          "recommended_semester": 4,
+          "course_type": "pilihan",
+          "description": "Mata kuliah pilihan demo untuk perencanaan 21 SKS.",
+          "prerequisites": []
         }
       ]
     }

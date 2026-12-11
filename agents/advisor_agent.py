@@ -3,6 +3,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from agents.agent_utils import result_text
+
 # memakai kontrak input-output Advisor Agent yang disepakati dalam schemas.py.
 from schemas import AdvisorInput, AdvisorOutput
 
@@ -17,6 +19,10 @@ penawaran, prasyarat, atau ketersediaan kelas. Bedakan fakta dan asumsi.
 Untuk rekomendasi karier, gunakan hanya career_paths yang tersedia. Mata kuliah
 yang direkomendasikan dari career_paths bukan berarti otomatis eligible atau
 ditawarkan semester ini.
+Jika preferences.competencies tersedia, bandingkan keterampilan mahasiswa
+dengan skills jalur karier dan bedakan keterampilan yang tercatat dari yang
+belum tercatat. Jangan menafsirkan keterampilan yang belum tercatat sebagai
+bukti mahasiswa tidak menguasainya.
 Untuk analisis what-if, gunakan course_analysis, what_if_plan, dan
 what_if_validation sebagai sumber fakta. Jangan mengarang prasyarat atau
 ketersediaan pada semester mendatang. Jika data tidak menyebutkannya, katakan
@@ -28,6 +34,9 @@ kelayakan, atau syarat kelulusan kecuali graduation_credit_validation secara
 eksplisit berstatus verified dan rules_official bernilai true. Jika validasi
 tidak tersedia, berstatus unknown/incomplete, atau aturan tidak resmi, nyatakan
 bahwa pemenuhan SKS belum dapat dipastikan.
+Jika preferences.preferred_days kosong, mahasiswa tidak menyatakan hari pilihan.
+Jika preferences.unavailable_times kosong, mahasiswa tidak menyatakan waktu
+yang tidak tersedia. Jangan mengatakan jadwal sesuai preferensi yang tidak ada.
 Kembalikan hanya satu objek JSON dengan field:
 analysis_type, recommendation, reasons, risks, suggested_course_codes,
 next_steps, assumptions. analysis_type harus sama dengan input. reasons,
@@ -44,26 +53,6 @@ Jangan gunakan markdown code fence. Ikuti bentuk JSON ini:
   "assumptions": []
 }
 """
-
-# ambil teks keluaran dari Strands Agent, baik berupa string maupun objek respons.
-def _result_text(result: Any) -> str:
-    if isinstance(result, str):
-        return result
-
-    message = getattr(result, "message", None)
-    if isinstance(message, dict):
-        content = message.get("content", [])
-        if isinstance(content, list):
-            texts = [
-                item["text"]
-                for item in content
-                if isinstance(item, dict) and isinstance(item.get("text"), str)
-            ]
-            if texts:
-                return "\n".join(texts)
-
-    return str(result)
-
 
 # ubah keluaran LLM menjadi JSON dan memvalidasi kelengkapan serta tipe datanya.
 def _parse_advice(raw: str, expected_type: str) -> dict[str, Any]:
@@ -147,9 +136,13 @@ def provide_advice(payload: AdvisorInput) -> AdvisorOutput:
 
     from config import get_model
 
-    agent = Agent(model=get_model(), system_prompt=SYSTEM_PROMPT)
+    agent = Agent(
+        model=get_model(),
+        system_prompt=SYSTEM_PROMPT,
+        callback_handler=None,
+    )
     result = agent(json.dumps(data, ensure_ascii=False))
-    advice = _parse_advice(_result_text(result), payload["analysis_type"])
+    advice = _parse_advice(result_text(result), payload["analysis_type"])
 
     # mengembalikan hasil sesuai kontrak AdvisorOutput beserta sumber datanya.
     return {

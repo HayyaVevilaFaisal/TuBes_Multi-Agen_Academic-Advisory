@@ -20,9 +20,10 @@ def test_advisor_uses_configured_model_and_career_data():
     }
 
     class FakeAgent:
-        def __init__(self, *, model, system_prompt):
+        def __init__(self, *, model, system_prompt, callback_handler):
             captured["model"] = model
             captured["system_prompt"] = system_prompt
+            captured["callback_handler"] = callback_handler
 
         def __call__(self, prompt):
             captured["prompt"] = prompt
@@ -58,6 +59,7 @@ def test_advisor_uses_configured_model_and_career_data():
         result = provide_advice(payload)
 
     assert captured["model"] == "test-model"
+    assert captured["callback_handler"] is None
     assert "career_paths" in captured["prompt"]
     assert "AI Engineer" in captured["prompt"]
     assert "graduation_credit_progress" in captured["prompt"]

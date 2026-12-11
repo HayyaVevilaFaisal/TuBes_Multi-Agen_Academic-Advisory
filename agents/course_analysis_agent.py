@@ -96,6 +96,21 @@ def _is_cancelled(
     )
 
 
+def _is_full_by_announcement(
+    class_id: str,
+    academic_year: str,
+    term: str,
+    announcements: list[dict[str, Any]],
+) -> bool:
+    return any(
+        announcement.get("type") == "class_full"
+        and announcement.get("class_id") == class_id
+        and announcement.get("applied") is True
+        and _matches_term(announcement, academic_year, term)
+        for announcement in announcements
+    )
+
+
 def _prerequisite_groups(course: dict[str, Any]) -> list[list[str]]:
     prerequisites = course.get("prerequisites", [])
     if not isinstance(prerequisites, list):
@@ -263,6 +278,10 @@ def analyze_courses(payload: CourseInput) -> CourseOutput:
                     status = offered_class.get("status")
                     if status not in {"open", "full"}:
                         continue
+                    if _is_full_by_announcement(
+                        class_id, academic_year, term, announcements
+                    ):
+                        status = "full"
 
                     capacity = offered_class.get("capacity")
                     enrolled = offered_class.get("enrolled")

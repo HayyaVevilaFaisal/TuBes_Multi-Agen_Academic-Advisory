@@ -27,17 +27,19 @@ def _profile_input(student_id="M001"):
 
 
 class ProfileCourseAgentTests(TestCase):
-    def test_profile_analysis_matches_profile_fixture_and_stub(self):
+    def test_profile_analysis_uses_simulated_student_record(self):
         actual = analyze_profile(_profile_input())
         stub = stub_analyze_profile(_profile_input())
 
         self.assertEqual(actual["status"], "success")
         self.assertEqual(actual["agent"], "profile_agent")
-        self.assertEqual(actual["data"], _mock_data("profile_result.json"))
-        self.assertEqual(stub["data"], actual["data"])
+        self.assertEqual(actual["data"]["student_id"], "M001")
+        self.assertEqual(actual["data"]["failed_courses"], ["IF103"])
+        self.assertIn("IF104", actual["data"]["incomplete_required_courses"])
+        self.assertEqual(stub["data"], _mock_data("profile_result.json"))
 
 
-    def test_course_analysis_matches_fixture_and_stub(self):
+    def test_course_analysis_uses_added_demo_offerings(self):
         profile = analyze_profile(_profile_input())["data"]
         self.assertIsNotNone(profile)
         payload = {
@@ -53,13 +55,18 @@ class ProfileCourseAgentTests(TestCase):
         self.assertEqual(actual["status"], "success")
         self.assertEqual(actual["agent"], "course_analysis_agent")
         self.assertIsNotNone(actual["data"])
-        self.assertEqual(actual["data"]["student_id"], expected["student_id"])
-        self.assertEqual(
-            actual["data"]["eligible_courses"], expected["eligible_courses"]
-        )
-        self.assertEqual(
-            actual["data"]["ineligible_courses"], expected["ineligible_courses"]
-        )
+        self.assertEqual(actual["data"]["student_id"], "M001")
+        eligible_codes = {
+            course["course_code"] for course in actual["data"]["eligible_courses"]
+        }
+        self.assertTrue({"IF103", "IF201", "IF202", "IF206", "IF207"} <= eligible_codes)
+        ineligible_codes = {
+            course["course_code"]: course["reason_code"]
+            for course in actual["data"]["ineligible_courses"]
+        }
+        self.assertEqual(ineligible_codes["IF104"], "prerequisite_missing")
+        self.assertEqual(ineligible_codes["IF204"], "quota_full")
+        self.assertEqual(ineligible_codes["IF205"], "not_offered")
         self.assertEqual(stub["data"], expected)
 
 

@@ -20,7 +20,84 @@
           "end_time": "12:00"
         }
       ],
-      "strict_schedule": true
+      "strict_schedule": true,
+      "competencies": ["Python", "Data Analysis"]
+    },
+    {
+      "student_id": "M002",
+      "preferred_credits": 15,
+      "graduation_target_semester": 10,
+      "interests": [
+        "Software Engineering"
+      ],
+      "career_goal": "Software Engineer",
+      "preferred_days": [
+        "senin",
+        "selasa",
+        "rabu",
+        "kamis"
+      ],
+      "unavailable_times": [],
+      "strict_schedule": true,
+      "competencies": ["Programming", "Testing"]
+    },
+    {
+      "student_id": "M003",
+      "preferred_credits": 21,
+      "graduation_target_semester": 8,
+      "interests": ["Artificial Intelligence"],
+      "career_goal": "AI Engineer",
+      "preferred_days": ["senin", "selasa", "rabu"],
+      "unavailable_times": [],
+      "strict_schedule": true,
+      "requested_courses": [],
+      "max_class_days_per_week": null,
+      "competencies": ["Python", "Data Analysis"]
+    },
+    {
+      "student_id": "M004",
+      "preferred_credits": 21,
+      "graduation_target_semester": 8,
+      "interests": ["Artificial Intelligence"],
+      "career_goal": "AI Engineer",
+      "preferred_days": ["senin", "selasa", "rabu"],
+      "unavailable_times": [],
+      "strict_schedule": true,
+      "requested_courses": [],
+      "max_class_days_per_week": null,
+      "competencies": ["Python"]
+    },
+    {
+      "student_id": "M005",
+      "preferred_credits": 21,
+      "graduation_target_semester": 8,
+      "interests": ["Software Engineering"],
+      "career_goal": "Software Engineer",
+      "preferred_days": ["senin", "selasa", "rabu"],
+      "unavailable_times": [
+        {
+          "day": "selasa",
+          "start_time": "10:00",
+          "end_time": "12:00"
+        }
+      ],
+      "strict_schedule": true,
+      "requested_courses": [],
+      "max_class_days_per_week": null,
+      "competencies": ["Programming"]
+    },
+    {
+      "student_id": "M006",
+      "preferred_credits": 21,
+      "graduation_target_semester": 8,
+      "interests": ["Artificial Intelligence"],
+      "career_goal": "AI Engineer",
+      "preferred_days": ["senin", "selasa", "rabu"],
+      "unavailable_times": [],
+      "strict_schedule": true,
+      "requested_courses": ["IF201", "IF202", "IF208"],
+      "max_class_days_per_week": 2,
+      "competencies": ["Python"]
     }
   ]
 }

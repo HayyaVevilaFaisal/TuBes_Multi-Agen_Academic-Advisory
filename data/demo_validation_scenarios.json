@@ -1,0 +1,101 @@
+{
+  "scenarios": [
+    {
+      "scenario_id": "prerequisite-missing",
+      "description": "IF104 direncanakan meskipun prasyarat IF103 belum lulus.",
+      "student_id": "M001",
+      "academic_year": "2026/2027",
+      "term": "genap",
+      "plan": {
+        "plan_id": "DEMO-PREREQUISITE-MISSING",
+        "academic_year": "2026/2027",
+        "term": "genap",
+        "total_sks": 3,
+        "courses": [
+          {
+            "course_code": "IF104",
+            "class_id": "IF104-A",
+            "credits": 3
+          }
+        ],
+        "rationale": "Skenario simulasi prasyarat belum terpenuhi.",
+        "tradeoffs": []
+      },
+      "expected_violation": "prerequisite"
+    },
+    {
+      "scenario_id": "schedule-conflict",
+      "description": "IF206-A dan IF207-A memiliki jadwal yang tumpang tindih.",
+      "student_id": "M001",
+      "academic_year": "2026/2027",
+      "term": "genap",
+      "plan": {
+        "plan_id": "DEMO-SCHEDULE-CONFLICT",
+        "academic_year": "2026/2027",
+        "term": "genap",
+        "total_sks": 6,
+        "courses": [
+          {
+            "course_code": "IF206",
+            "class_id": "IF206-A",
+            "credits": 3
+          },
+          {
+            "course_code": "IF207",
+            "class_id": "IF207-A",
+            "credits": 3
+          }
+        ],
+        "rationale": "Skenario simulasi bentrok jadwal.",
+        "tradeoffs": []
+      },
+      "expected_violation": "schedule_conflict"
+    },
+    {
+      "scenario_id": "class-full",
+      "description": "IF204-A sudah mencapai kapasitas maksimum.",
+      "student_id": "M001",
+      "academic_year": "2026/2027",
+      "term": "genap",
+      "plan": {
+        "plan_id": "DEMO-CLASS-FULL",
+        "academic_year": "2026/2027",
+        "term": "genap",
+        "total_sks": 3,
+        "courses": [
+          {
+            "course_code": "IF204",
+            "class_id": "IF204-A",
+            "credits": 3
+          }
+        ],
+        "rationale": "Skenario simulasi kelas penuh.",
+        "tradeoffs": []
+      },
+      "expected_violation": "quota_full"
+    },
+    {
+      "scenario_id": "class-cancelled",
+      "description": "IF205-A dibatalkan oleh pengumuman simulasi yang aktif.",
+      "student_id": "M001",
+      "academic_year": "2026/2027",
+      "term": "genap",
+      "plan": {
+        "plan_id": "DEMO-CLASS-CANCELLED",
+        "academic_year": "2026/2027",
+        "term": "genap",
+        "total_sks": 3,
+        "courses": [
+          {
+            "course_code": "IF205",
+            "class_id": "IF205-A",
+            "credits": 3
+          }
+        ],
+        "rationale": "Skenario simulasi kelas dibatalkan.",
+        "tradeoffs": []
+      },
+      "expected_violation": "not_offered"
+    }
+  ]
+}
