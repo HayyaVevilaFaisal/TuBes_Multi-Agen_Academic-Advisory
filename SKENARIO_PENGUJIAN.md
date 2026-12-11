@@ -211,7 +211,104 @@ peringatan bahwa penawaran masa depan tidak lengkap. Proyeksi recovery
 multi-semester yang menghitung urutan, beban, dan kelas per semester belum
 tersedia sebagai hasil deterministik.
 
-## D. Catatan cakupan
+## D. Input pada setiap skenario
+
+Jalankan `python main.py` dari root repository. Pada onboarding, masukkan nilai
+profil di bawah sesuai urutan prompt. Setelah menu muncul, pilih nomor yang
+ditulis pada skenario. **Enter** berarti biarkan kolom kosong.
+
+### S1 — Perencanaan Studi Reguler
+
+Profil M003: angkatan `2024`, semester `4`, IPK `3.5`, IPS `3.6`, SKS transfer
+`0`, riwayat `IF101:A,IF102:B,IF103:B,IF104:A`, beban `21`, target lulus `8`,
+karier `AI Engineer`, minat `Artificial Intelligence`, hari `senin,selasa,rabu`,
+waktu tidak tersedia **Enter**, batasan wajib `ya`, prioritas MK **Enter**,
+maksimal hari `0`, kompetensi `Python,Data Analysis`, tahun `2026/2027`,
+semester `ganjil`.
+
+Pilih menu `3` Rencana studi semester, lalu ketik `q`.
+
+### S2 — Mata Kuliah Belum Lulus
+
+Profil M002: angkatan `2024`, semester `5`, IPK `2.1`, IPS `1.8`, SKS transfer
+`18`, riwayat `IF101:C,IF102:D,IF103:E,IF201:E,IF202:E`, beban `15`, target lulus
+`10`, karier `Software Engineer`, minat `Software Engineering`, hari
+`senin,selasa,rabu,kamis`, waktu tidak tersedia **Enter**, batasan wajib `ya`,
+prioritas MK **Enter**, maksimal hari `0`, kompetensi `Programming,Testing`,
+tahun `2026/2027`, semester `genap`.
+
+Pilih menu `2`, tunggu jawaban, lalu pilih menu `3`. Ketik `q`.
+
+### S3 — Target Kelulusan
+
+Profil M004: angkatan `2024`, semester `5`, IPK `3.2`, IPS `3.3`, SKS transfer
+`90`, riwayat `IF101:B,IF102:B,IF103:B,IF104:B,IF201:A,IF202:B,IF301:B,IF302:B,IF303:B,IF207:A`, beban `21`, target lulus `8`, karier `AI Engineer`, minat `Artificial Intelligence`, hari `senin,selasa,rabu`, waktu **Enter**, batasan wajib `ya`, prioritas **Enter**, maksimal hari `0`, kompetensi `Python`, tahun `2026/2027`, semester `genap`.
+
+Pilih menu `4` Rencana studi hingga lulus, lalu ketik `q`.
+
+### S4 — Preferensi Jadwal
+
+Profil M005: angkatan `2024`, semester `4`, IPK `3.5`, IPS `3.6`, SKS transfer
+`0`, riwayat `IF101:A,IF102:B,IF103:B,IF104:A`, beban `21`, target lulus `8`,
+karier `Software Engineer`, minat `Software Engineering`, hari `senin,selasa,rabu`,
+waktu tidak tersedia `selasa 10:00-12:00`, batasan wajib `ya`, prioritas **Enter**,
+maksimal hari `0`, kompetensi `Programming`, tahun `2026/2027`, semester `ganjil`.
+
+Pilih menu `3`, lalu ketik `q`.
+
+### S5 — Perubahan Ketersediaan Kelas
+
+Gunakan profil M003 pada S1. Setelah onboarding, pilih menu `3` dan catat kelas
+IF201-G-A. Ubah `ANN003.applied` menjadi `true` pada salinan
+`data/academic_announcements.json`, lalu pilih menu `9`. Ketik `q`.
+
+### S6 — Konflik Preferensi
+
+Profil M006: angkatan `2024`, semester `4`, IPK `3.5`, IPS `3.6`, SKS transfer
+`0`, riwayat `IF101:A,IF102:B,IF103:B,IF104:A`, beban `21`, target lulus `8`,
+karier `AI Engineer`, minat `Artificial Intelligence`, hari `senin,selasa,rabu`,
+waktu **Enter**, batasan wajib `ya`, prioritas `IF201,IF202,IF208`, maksimal hari
+`2`, kompetensi `Python`, tahun `2026/2027`, semester `ganjil`.
+
+Pilih menu `3`, lalu ketik `q`.
+
+### S7 — Analisis Konsekuensi Penundaan
+
+Gunakan profil M001: angkatan `2024`, semester `5`, IPK `3.4`, IPS `3.3`, SKS
+transfer `54`, riwayat `IF101:A,IF102:B,IF103:E`, beban `21`, target lulus `8`,
+karier `AI Engineer`, minat `Artificial Intelligence`, hari `senin,selasa,rabu`,
+waktu `jumat 08:00-12:00`, batasan wajib `ya`, prioritas **Enter**, maksimal hari
+`0`, kompetensi `Python,Data Analysis`, tahun `2026/2027`, semester `genap`.
+
+Pilih menu `3`, kemudian `7`. Pada pertanyaan perubahan, ketik `IF103 ditunda`, lalu ketik `q`.
+
+### S8 — Specialization and Career Advisor
+
+Gunakan profil M001 pada S7. Pilih menu `5`, lalu ketik `q`.
+
+### S9 — Academic Recovery Planner
+
+Gunakan profil M002 pada S2. Pilih menu `6`, lalu ketik `q`.
+
+### S10 — Pembatalan Kelas Setelah Rencana Dibuat
+
+Gunakan profil M001 pada S7 dengan tahun `2026/2027` dan semester `genap`.
+Pilih menu `3` dan catat kelas IF201-A. Ubah `ANN001.applied` menjadi `true`
+pada salinan `data/academic_announcements.json`, lalu pilih menu `9`. Ketik `q`.
+
+### S11 — Preferensi SKS Melebihi Batas IPS
+
+Gunakan profil M002 pada S2. Pilih menu `0`. Pada pertanyaan, ketik
+`Saya ingin mengambil 21 SKS. Tolong susun rencana studi semester ini.` Ketik `q`.
+
+### S12 — Pemulihan Akademik Lintas Semester dengan Prasyarat
+
+Gunakan profil M002 pada S2. Pilih menu `6`, lalu menu `4`. Untuk pertanyaan
+tambahan, pilih menu `0` dan ketik `Untuk pemulihan akademik, bagaimana urutan
+retake IF103, IF201, dan IF202 dengan batas 15 SKS? Jelaskan mata kuliah lanjutan
+yang masih terblokir dan penawaran semester berikutnya yang diketahui.` Ketik `q`.
+
+## E. Catatan cakupan
 
 - Fixture aktif: S1 M003, S2 M002, S3 M004, S4 M005, S5 M003 + ANN003, S6 M006,
   S7 M001, S8 M001, S9 M002, S10 M001 + ANN001, S11 M002, dan S12 M002.
