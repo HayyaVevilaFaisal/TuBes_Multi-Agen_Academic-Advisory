@@ -1,7 +1,7 @@
 # LLM-Based Academic Advisory and Study Planning System
 
-**Tugas Besar Sistem Multi Agen — Kelompok 9**  
-Program Studi Informatika, Universitas Katolik Parahyangan  
+**Tugas Besar Sistem Multi Agen — Kelompok 9**
+Program Studi Informatika, Universitas Katolik Parahyangan
 Semester Ganjil 2026/2027
 
 Sistem multi-agen berbasis Large Language Model (LLM) untuk membantu mahasiswa menganalisis kondisi akademik, memilih mata kuliah, menyusun rencana studi semester dan hingga lulus, serta mengevaluasi keputusan akademik. Sistem dikembangkan menggunakan **Python 3.12.x**, **Strands Agents SDK**, dan **Ollama** dengan model standar **`qwen2.5:3b`**.
@@ -239,6 +239,10 @@ Jika tersedia berkas pengujian stub dalam repository:
 python -m stubs.test_stubs
 ```
 
+Bila `main.py` sudah diimplementasikan dan disepakati sebagai entry point:
+
+```bash
+python main.py
 ### CLI Orchestrator & Advisor
 
 Entry point CLI menggunakan kontrak di `schemas.py`, data preferensi dari
@@ -335,7 +339,7 @@ Sistem menggunakan **Centralized Orchestration**:
 
 | Permintaan mahasiswa | Alur agen |
 |---|---|
-| Analisis kondisi akademik / progres SKS | Profile |
+| Analisis kondisi akademik | Profile |
 | MK yang dapat diambil | Profile → Course Analysis |
 | Rencana studi semester | Profile → Course Analysis → Planning → Validation |
 | Rencana studi hingga lulus | Profile → Course Analysis → Planning → Validation → Advisor |

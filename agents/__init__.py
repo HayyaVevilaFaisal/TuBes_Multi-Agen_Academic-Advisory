@@ -1,1 +1,1 @@
-"""Agents for the academic advisory system."""
+"""Academic advisory agents."""
