@@ -8,6 +8,51 @@
       "current_semester": 5,
       "curriculum_id": "K2024",
       "academic_status": "aktif"
+    },
+    {
+      "student_id": "M002",
+      "name": "Mahasiswa Pemulihan Simulasi",
+      "program": "Informatika",
+      "entry_year": 2024,
+      "current_semester": 5,
+      "curriculum_id": "K2024",
+      "academic_status": "aktif"
+    },
+    {
+      "student_id": "M003",
+      "name": "Mahasiswa Reguler Semester 4",
+      "program": "Informatika",
+      "entry_year": 2024,
+      "current_semester": 4,
+      "curriculum_id": "K2024",
+      "academic_status": "aktif"
+    },
+    {
+      "student_id": "M004",
+      "name": "Mahasiswa Target Kelulusan",
+      "program": "Informatika",
+      "entry_year": 2024,
+      "current_semester": 5,
+      "curriculum_id": "K2024",
+      "academic_status": "aktif"
+    },
+    {
+      "student_id": "M005",
+      "name": "Mahasiswa Preferensi Jadwal",
+      "program": "Informatika",
+      "entry_year": 2024,
+      "current_semester": 4,
+      "curriculum_id": "K2024",
+      "academic_status": "aktif"
+    },
+    {
+      "student_id": "M006",
+      "name": "Mahasiswa Preferensi Konflik",
+      "program": "Informatika",
+      "entry_year": 2024,
+      "current_semester": 4,
+      "curriculum_id": "K2024",
+      "academic_status": "aktif"
     }
   ]
 }

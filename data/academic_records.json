@@ -34,6 +34,295 @@
           ]
         }
       ]
+    },
+    {
+      "student_id": "M002",
+      "gpa": 2.1,
+      "latest_ips": 1.8,
+      "total_credits_passed": 24,
+      "record_scope": "partial_demo",
+      "notes": "Profil sintetis untuk skenario pemulihan akademik. Tiga mata kuliah belum lulus; IPK/IPS dan SKS adalah nilai demo, bukan transkrip nyata.",
+      "transfer_credits_recognized": 18,
+      "semesters": [
+        {
+          "semester": 3,
+          "academic_year": "2025/2026",
+          "term": "ganjil",
+          "semester_gpa": 1.8,
+          "credits_taken": 15,
+          "courses": [
+            {
+              "course_code": "IF101",
+              "grade": "C",
+              "credits": 3
+            },
+            {
+              "course_code": "IF102",
+              "grade": "D",
+              "credits": 3
+            },
+            {
+              "course_code": "IF103",
+              "grade": "E",
+              "credits": 3
+            },
+            {
+              "course_code": "IF201",
+              "grade": "E",
+              "credits": 3
+            },
+            {
+              "course_code": "IF202",
+              "grade": "E",
+              "credits": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "student_id": "M003",
+      "gpa": 3.5,
+      "latest_ips": 3.6,
+      "total_credits_passed": 12,
+      "record_scope": "scenario_demo",
+      "notes": "Profil skenario reguler semester 4; seluruh mata kuliah semester sebelumnya yang tercatat lulus.",
+      "transfer_credits_recognized": 0,
+      "semesters": [
+        {
+          "semester": 1,
+          "academic_year": "2024/2025",
+          "term": "ganjil",
+          "semester_gpa": 3.5,
+          "credits_taken": 6,
+          "courses": [
+            {
+              "course_code": "IF101",
+              "grade": "A",
+              "credits": 3
+            },
+            {
+              "course_code": "IF102",
+              "grade": "B",
+              "credits": 3
+            }
+          ]
+        },
+        {
+          "semester": 2,
+          "academic_year": "2024/2025",
+          "term": "genap",
+          "semester_gpa": 3.6,
+          "credits_taken": 3,
+          "courses": [
+            {
+              "course_code": "IF103",
+              "grade": "B",
+              "credits": 3
+            }
+          ]
+        },
+        {
+          "semester": 3,
+          "academic_year": "2025/2026",
+          "term": "ganjil",
+          "semester_gpa": 3.6,
+          "credits_taken": 3,
+          "courses": [
+            {
+              "course_code": "IF104",
+              "grade": "A",
+              "credits": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "student_id": "M004",
+      "gpa": 3.2,
+      "latest_ips": 3.3,
+      "total_credits_passed": 120,
+      "record_scope": "partial_demo",
+      "notes": "Profil skenario target kelulusan semester 8; 90 SKS transfer dan riwayat mata kuliah parsial menghasilkan total simulasi 120 SKS.",
+      "transfer_credits_recognized": 90,
+      "semesters": [
+        {
+          "semester": 4,
+          "academic_year": "2025/2026",
+          "term": "genap",
+          "semester_gpa": 3.3,
+          "credits_taken": 30,
+          "courses": [
+            {
+              "course_code": "IF101",
+              "grade": "B",
+              "credits": 3
+            },
+            {
+              "course_code": "IF102",
+              "grade": "B",
+              "credits": 3
+            },
+            {
+              "course_code": "IF103",
+              "grade": "B",
+              "credits": 3
+            },
+            {
+              "course_code": "IF104",
+              "grade": "B",
+              "credits": 3
+            },
+            {
+              "course_code": "IF201",
+              "grade": "A",
+              "credits": 3
+            },
+            {
+              "course_code": "IF202",
+              "grade": "B",
+              "credits": 3
+            },
+            {
+              "course_code": "IF301",
+              "grade": "B",
+              "credits": 3
+            },
+            {
+              "course_code": "IF302",
+              "grade": "B",
+              "credits": 3
+            },
+            {
+              "course_code": "IF303",
+              "grade": "B",
+              "credits": 3
+            },
+            {
+              "course_code": "IF207",
+              "grade": "A",
+              "credits": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "student_id": "M005",
+      "gpa": 3.5,
+      "latest_ips": 3.6,
+      "total_credits_passed": 12,
+      "record_scope": "scenario_demo",
+      "notes": "Profil skenario preferensi jadwal; seluruh mata kuliah semester sebelumnya yang tercatat lulus.",
+      "transfer_credits_recognized": 0,
+      "semesters": [
+        {
+          "semester": 1,
+          "academic_year": "2024/2025",
+          "term": "ganjil",
+          "semester_gpa": 3.5,
+          "credits_taken": 6,
+          "courses": [
+            {
+              "course_code": "IF101",
+              "grade": "A",
+              "credits": 3
+            },
+            {
+              "course_code": "IF102",
+              "grade": "B",
+              "credits": 3
+            }
+          ]
+        },
+        {
+          "semester": 2,
+          "academic_year": "2024/2025",
+          "term": "genap",
+          "semester_gpa": 3.6,
+          "credits_taken": 3,
+          "courses": [
+            {
+              "course_code": "IF103",
+              "grade": "B",
+              "credits": 3
+            }
+          ]
+        },
+        {
+          "semester": 3,
+          "academic_year": "2025/2026",
+          "term": "ganjil",
+          "semester_gpa": 3.6,
+          "credits_taken": 3,
+          "courses": [
+            {
+              "course_code": "IF104",
+              "grade": "A",
+              "credits": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "student_id": "M006",
+      "gpa": 3.5,
+      "latest_ips": 3.6,
+      "total_credits_passed": 12,
+      "record_scope": "scenario_demo",
+      "notes": "Profil skenario preferensi yang saling bertentangan; seluruh mata kuliah semester sebelumnya yang tercatat lulus.",
+      "transfer_credits_recognized": 0,
+      "semesters": [
+        {
+          "semester": 1,
+          "academic_year": "2024/2025",
+          "term": "ganjil",
+          "semester_gpa": 3.5,
+          "credits_taken": 6,
+          "courses": [
+            {
+              "course_code": "IF101",
+              "grade": "A",
+              "credits": 3
+            },
+            {
+              "course_code": "IF102",
+              "grade": "B",
+              "credits": 3
+            }
+          ]
+        },
+        {
+          "semester": 2,
+          "academic_year": "2024/2025",
+          "term": "genap",
+          "semester_gpa": 3.6,
+          "credits_taken": 3,
+          "courses": [
+            {
+              "course_code": "IF103",
+              "grade": "B",
+              "credits": 3
+            }
+          ]
+        },
+        {
+          "semester": 3,
+          "academic_year": "2025/2026",
+          "term": "ganjil",
+          "semester_gpa": 3.6,
+          "credits_taken": 3,
+          "courses": [
+            {
+              "course_code": "IF104",
+              "grade": "A",
+              "credits": 3
+            }
+          ]
+        }
+      ]
     }
   ]
 }

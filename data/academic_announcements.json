@@ -11,7 +11,33 @@
       "description": "Pengumuman simulasi untuk menguji validasi dan perencanaan ulang.",
       "status": "scenario_only",
       "applied": false,
-      "notes": "Default tidak diterapkan agar PLAN001 sesuai validation_result.json. Untuk skenario validation_invalid_result.json, aktifkan pembatalan dan perbarui status kelas secara konsisten."
+      "notes": "Skenario ini sengaja tidak diterapkan agar IF201-A tersedia pada alur utama. Skenario kelas batal aktif menggunakan ANN002 dan IF205-A."
+    },
+    {
+      "announcement_id": "ANN002",
+      "date": "2026-12-03",
+      "type": "class_cancellation",
+      "class_id": "IF205-A",
+      "academic_year": "2026/2027",
+      "term": "genap",
+      "title": "Simulasi pembatalan kelas IF205-A",
+      "description": "Pengumuman sintetis untuk skenario kelas batal.",
+      "status": "active",
+      "applied": true,
+      "notes": "Data simulasi aktif; tidak mewakili pengumuman resmi UNPAR."
+    },
+    {
+      "announcement_id": "ANN003",
+      "date": "2026-07-15",
+      "type": "class_full",
+      "class_id": "IF201-G-A",
+      "academic_year": "2026/2027",
+      "term": "ganjil",
+      "title": "Simulasi kelas IF201-A menjadi penuh",
+      "description": "Pengumuman skenario S5; aktifkan applied untuk menguji penyusunan ulang rencana.",
+      "status": "scenario_only",
+      "applied": false,
+      "notes": "Belum diterapkan pada data default agar rencana awal tetap dapat dibuat."
     }
   ]
 }

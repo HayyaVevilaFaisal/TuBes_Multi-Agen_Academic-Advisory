@@ -41,6 +41,237 @@
           "status": "open"
         }
       ]
+    },
+    {
+      "academic_year": "2026/2027",
+      "term": "genap",
+      "course_code": "IF103",
+      "classes": [
+        {
+          "class_id": "IF103-A",
+          "lecturer": "Dosen Simulasi D",
+          "capacity": 30,
+          "enrolled": 24,
+          "status": "open"
+        }
+      ]
+    },
+    {
+      "academic_year": "2026/2027",
+      "term": "genap",
+      "course_code": "IF104",
+      "classes": [
+        {
+          "class_id": "IF104-A",
+          "lecturer": "Dosen Simulasi E",
+          "capacity": 30,
+          "enrolled": 18,
+          "status": "open"
+        }
+      ]
+    },
+    {
+      "academic_year": "2026/2027",
+      "term": "genap",
+      "course_code": "IF204",
+      "classes": [
+        {
+          "class_id": "IF204-A",
+          "lecturer": "Dosen Simulasi F",
+          "capacity": 30,
+          "enrolled": 30,
+          "status": "full"
+        }
+      ]
+    },
+    {
+      "academic_year": "2026/2027",
+      "term": "genap",
+      "course_code": "IF205",
+      "classes": [
+        {
+          "class_id": "IF205-A",
+          "lecturer": "Dosen Simulasi G",
+          "capacity": 30,
+          "enrolled": 12,
+          "status": "open"
+        }
+      ]
+    },
+    {
+      "academic_year": "2026/2027",
+      "term": "genap",
+      "course_code": "IF206",
+      "classes": [
+        {
+          "class_id": "IF206-A",
+          "lecturer": "Dosen Simulasi H",
+          "capacity": 30,
+          "enrolled": 16,
+          "status": "open"
+        }
+      ]
+    },
+    {
+      "academic_year": "2026/2027",
+      "term": "genap",
+      "course_code": "IF207",
+      "classes": [
+        {
+          "class_id": "IF207-A",
+          "lecturer": "Dosen Simulasi I",
+          "capacity": 30,
+          "enrolled": 20,
+          "status": "open"
+        },
+        {
+          "class_id": "IF207-B",
+          "lecturer": "Dosen Simulasi J",
+          "capacity": 25,
+          "enrolled": 11,
+          "status": "open"
+        }
+      ]
+    },
+    {
+      "academic_year": "2026/2027",
+      "term": "ganjil",
+      "course_code": "IF201",
+      "classes": [
+        {
+          "class_id": "IF201-G-A",
+          "lecturer": "Dosen Simulasi A",
+          "capacity": 40,
+          "enrolled": 35,
+          "status": "open"
+        },
+        {
+          "class_id": "IF201-G-B",
+          "lecturer": "Dosen Simulasi B",
+          "capacity": 35,
+          "enrolled": 30,
+          "status": "open"
+        }
+      ]
+    },
+    {
+      "academic_year": "2026/2027",
+      "term": "ganjil",
+      "course_code": "IF202",
+      "classes": [
+        {
+          "class_id": "IF202-G-A",
+          "lecturer": "Dosen Simulasi C",
+          "capacity": 30,
+          "enrolled": 20,
+          "status": "open"
+        },
+        {
+          "class_id": "IF202-G-B",
+          "lecturer": "Dosen Simulasi D",
+          "capacity": 30,
+          "enrolled": 22,
+          "status": "open"
+        }
+      ]
+    },
+    {
+      "academic_year": "2026/2027",
+      "term": "ganjil",
+      "course_code": "IF208",
+      "classes": [
+        {
+          "class_id": "IF208-G-A",
+          "lecturer": "Dosen Simulasi E",
+          "capacity": 30,
+          "enrolled": 18,
+          "status": "open"
+        }
+      ]
+    },
+    {
+      "academic_year": "2026/2027",
+      "term": "ganjil",
+      "course_code": "IF209",
+      "classes": [
+        {
+          "class_id": "IF209-G-A",
+          "lecturer": "Dosen Simulasi F",
+          "capacity": 30,
+          "enrolled": 16,
+          "status": "open"
+        }
+      ]
+    },
+    {
+      "academic_year": "2026/2027",
+      "term": "ganjil",
+      "course_code": "IF210",
+      "classes": [
+        {
+          "class_id": "IF210-G-A",
+          "lecturer": "Dosen Simulasi G",
+          "capacity": 30,
+          "enrolled": 20,
+          "status": "open"
+        }
+      ]
+    },
+    {
+      "academic_year": "2026/2027",
+      "term": "ganjil",
+      "course_code": "IF211",
+      "classes": [
+        {
+          "class_id": "IF211-G-A",
+          "lecturer": "Dosen Simulasi H",
+          "capacity": 30,
+          "enrolled": 15,
+          "status": "open"
+        }
+      ]
+    },
+    {
+      "academic_year": "2026/2027",
+      "term": "ganjil",
+      "course_code": "IF212",
+      "classes": [
+        {
+          "class_id": "IF212-G-A",
+          "lecturer": "Dosen Simulasi I",
+          "capacity": 25,
+          "enrolled": 10,
+          "status": "open"
+        }
+      ]
+    },
+    {
+      "academic_year": "2027/2028",
+      "term": "ganjil",
+      "course_code": "IF103",
+      "classes": [
+        {
+          "class_id": "IF103-C",
+          "lecturer": "Dosen Simulasi J",
+          "capacity": 30,
+          "enrolled": 20,
+          "status": "open"
+        }
+      ]
+    },
+    {
+      "academic_year": "2027/2028",
+      "term": "genap",
+      "course_code": "IF104",
+      "classes": [
+        {
+          "class_id": "IF104-B",
+          "lecturer": "Dosen Simulasi K",
+          "capacity": 30,
+          "enrolled": 18,
+          "status": "open"
+        }
+      ]
     }
   ]
 }

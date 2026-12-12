@@ -1,7 +1,7 @@
 # LLM-Based Academic Advisory and Study Planning System
 
-**Tugas Besar Sistem Multi Agen — Kelompok 9**  
-Program Studi Informatika, Universitas Katolik Parahyangan  
+**Tugas Besar Sistem Multi Agen — Kelompok 9**
+Program Studi Informatika, Universitas Katolik Parahyangan
 Semester Ganjil 2026/2027
 
 Sistem multi-agen berbasis Large Language Model (LLM) untuk membantu mahasiswa menganalisis kondisi akademik, memilih mata kuliah, menyusun rencana studi semester dan hingga lulus, serta mengevaluasi keputusan akademik. Sistem dikembangkan menggunakan **Python 3.12.x**, **Strands Agents SDK**, dan **Ollama** dengan model standar **`qwen2.5:3b`**.
@@ -49,7 +49,8 @@ TuBes_Multi-Agen_Academic-Advisory/
 │   ├── class_schedules.json
 │   ├── academic_announcements.json
 │   ├── student_preferences.json
-│   └── career_mapping.json
+│   ├── career_mapping.json
+│   └── demo_validation_scenarios.json
 ├── mocks/                   # Contoh output agen
 │   ├── profile_result.json
 │   ├── course_result.json
@@ -182,7 +183,7 @@ Model disimpan oleh Ollama secara lokal dan **tidak** masuk ke repository GitHub
 
 ### 4.7 Pengaturan model untuk aplikasi
 
-Seluruh agen harus mengambil konfigurasi model dari `config.py`, bukan menulis model berbeda di tiap file agen. Contoh konfigurasi yang disepakati:
+Agen yang menggunakan LLM mengambil konfigurasi model dari `config.py`, bukan menulis model berbeda di tiap file agen. Agen berbasis aturan/tools tidak perlu membuat koneksi model. Contoh konfigurasi yang disepakati:
 
 ```python
 import os
@@ -239,22 +240,93 @@ Jika tersedia berkas pengujian stub dalam repository:
 python -m stubs.test_stubs
 ```
 
+Bila `main.py` sudah diimplementasikan dan disepakati sebagai entry point:
+
+```bash
+python main.py
 ### CLI Orchestrator & Advisor
 
-Entry point CLI menggunakan kontrak di `schemas.py`, data preferensi dari
-`data/student_preferences.json`, dan menyimpan konteks sesi di `memory/sessions/`.
-Aktivitas koordinasi dicatat di `logs/agent_activity.jsonl`. Pada tahap integrasi,
-Profile/Course/Planning/Validation memakai stub yang membaca fixture `mocks/`;
-Advisor menggunakan model Strands sesuai `config.py`.
+Entry point CLI menggunakan kontrak di `schemas.py`. Tanpa `--student-id`, CLI
+meminta profil sintetis baru dan menyimpan salinan data, preferensi, memory sesi,
+serta log hanya di direktori sementara. Semua data sementara tersebut dihapus
+saat CLI ditutup. Gunakan data sintetis/anonim saja, jangan masukkan NIM, nama,
+atau transkrip mahasiswa asli. Profile, Course Analysis dan Validation menggunakan
+implementasi Python berbasis data dan aturan.
+Planning memakai Python untuk membentuk kandidat dan penjelasan berbasis SKS;
+LLM hanya mengurutkan ID kandidat dan tidak boleh mengubah pilihan mata kuliah,
+kelas, atau SKS. Validation memeriksa batasan dan menandai keterbatasan data demo
+sebagai belum terverifikasi, bukan sebagai bukti pelanggaran akademik. Orchestrator
+mencoba pencocokan kata kunci terlebih dahulu, lalu menggunakan LLM dari
+`config.py` hanya jika intent belum dikenali. Advisor juga menggunakan LLM untuk
+rekomendasi.
 
 Jalankan dari root repository:
 
 ```bash
-python main.py --student-id M001 --session-id demo
+python main.py
 ```
 
-Gunakan `/bye` untuk mengakhiri sesi. Opsi `--mock-advisor` menjalankan fixture
-Advisor yang tersedia (saat ini hanya skenario *what-if*) tanpa menghubungi Ollama:
+Masukkan angkatan (2023+), semester, IPK/IPS, SKS hasil transfer/konversi yang
+sudah diakui, riwayat mata kuliah, dan preferensi. Tekan Enter untuk memakai
+nilai bawaan; ID demo dibuat otomatis. Setelah profil siap, CLI menampilkan menu
+bernomor yang dapat dipilih berulang kali. Anda juga dapat mengetik pertanyaan
+bebas. `q` atau `/bye` mengakhiri sesi; data sementara dibersihkan. Tahun
+akademik dan semester tujuan juga diminta jika tidak ditentukan sebagai opsi CLI.
+SKS transfer/konversi berarti kredit dari studi sebelumnya yang sudah diakui;
+masukkan `0` jika tidak ada. Beban SKS yang diinginkan adalah preferensi, bukan
+batas akademik baru—batas maksimum tetap mengikuti IPS dan aturan demo.
+Pintasan perintah yang tersedia:
+
+| Nomor | Menu |
+|---|---|
+| `1` | Kondisi akademik |
+| `2` | Mata kuliah dan kelas yang tersedia |
+| `3` | Rencana studi semester |
+| `4` | Rencana studi hingga lulus |
+| `5` | Konsultasi karier dan peminatan |
+| `6` | Pemulihan akademik |
+| `7` | Simulasi perubahan rencana |
+| `8` | Pemeriksaan SKS |
+| `9` | Perbarui rencana studi |
+| `0` | Tulis pertanyaan sendiri |
+
+| Perintah | Alur |
+|---|---|
+| `/profile` | Analisis kondisi akademik |
+| `/courses` | Cari mata kuliah yang dapat diambil |
+| `/plan` | Susun rencana studi semester |
+| `/graduation` | Susun rencana hingga lulus |
+| `/career` | Konsultasi karier/peminatan |
+| `/recovery` | Konsultasi pemulihan akademik |
+| `/what-if IF201 ditunda` | Simulasikan penundaan mata kuliah pada rencana |
+| `/refresh` | Evaluasi ulang rencana setelah perubahan kelas/jadwal |
+| `/credit-check` | Periksa progres SKS wajib/pilihan |
+
+`--examples` menampilkan contoh tanpa memulai sesi interaktif:
+
+```bash
+python main.py --examples
+```
+
+Perintah-perintah tersebut menjalankan alur agen dengan data simulasi. Untuk
+memakai profil fixture yang sudah ada, gunakan `--student-id M001` sampai
+`--student-id M006`; sesi fixture memakai direktori `memory/` dan `logs/` proyek.
+M002 adalah profil pemulihan akademik. Daftar dan langkah uji terpusat ada di
+[SKENARIO_PENGUJIAN.md](./SKENARIO_PENGUJIAN.md). Skenario pelanggaran Validation Agent
+dapat dijalankan langsung tanpa Ollama:
+
+```bash
+python main.py --validate-scenario prerequisite-missing
+python main.py --validate-scenario schedule-conflict
+python main.py --validate-scenario class-full
+python main.py --validate-scenario class-cancelled
+```
+
+Seluruh profil, kelas, jadwal, dan aturan untuk skenario ini adalah sintetis;
+hasilnya tidak membuktikan kepatuhan terhadap aturan resmi UNPAR.
+
+Opsi `--mock-advisor` menjalankan fixture Advisor yang tersedia untuk profil M001
+(saat ini hanya skenario *what-if*) tanpa menghubungi Ollama:
 
 ```bash
 python main.py --student-id M001 --session-id demo --mock-advisor
@@ -272,7 +344,9 @@ Ini opsional dan tidak diperlukan sebelum menjalankan perintah Git.
 
 ## 5. Sumber data JSON
 
-Sembilan file data merupakan **sumber informasi akademik**, bukan output agen. Tools Python membaca data dari folder `data/` dan memberikan hasil pemrosesan kepada agen.
+Sembilan file sumber akademik merupakan **input agen**, bukan output agen.
+`demo_validation_scenarios.json` berisi rencana uji tambahan. Tools Python membaca
+data dari folder `data/` dan memberikan hasil pemrosesan kepada agen.
 
 | File | Fungsi |
 |---|---|
@@ -285,6 +359,7 @@ Sembilan file data merupakan **sumber informasi akademik**, bukan output agen. T
 | `academic_announcements.json` | Pembatalan kelas, perubahan jadwal dan kuota. |
 | `student_preferences.json` | Target SKS, target lulus, minat, karier, preferensi jadwal. |
 | `career_mapping.json` | Hubungan peminatan, mata kuliah, keterampilan, dan karier. |
+| `demo_validation_scenarios.json` | Rencana sintetis untuk mencoba pelanggaran prasyarat, jadwal, kuota, dan pembatalan melalui Validation Agent. |
 
 **Aturan konsistensi:**
 
@@ -335,7 +410,7 @@ Sistem menggunakan **Centralized Orchestration**:
 
 | Permintaan mahasiswa | Alur agen |
 |---|---|
-| Analisis kondisi akademik / progres SKS | Profile |
+| Analisis kondisi akademik | Profile |
 | MK yang dapat diambil | Profile → Course Analysis |
 | Rencana studi semester | Profile → Course Analysis → Planning → Validation |
 | Rencana studi hingga lulus | Profile → Course Analysis → Planning → Validation → Advisor |
@@ -384,14 +459,14 @@ mata kuliah rekomendasi karier.
 #### Kontrak dan aturan data yang dibutuhkan
 
 - `ProfileData.graduation_credit_progress` adalah tempat progres SKS. Breakdown minimum mencakup total, wajib, dan pilihan; setiap kategori menyimpan `minimum_required`, `known_passed`, dan `remaining` yang boleh `null` jika tidak diketahui.
-- `CourseData.eligible_courses` perlu menyediakan `course_type` dan `credits` untuk tiap mata kuliah. Jika kontrak saat ini belum memiliki kategori tersebut, perubahan `schemas.py`, mock, implementasi agen, dan tes harus dikoordinasikan bersama sebelum merge.
+- `CourseData.eligible_courses` menyediakan `credits` dan, bila diketahui, `course_type` (`wajib`/`pilihan`). Field kategori bersifat opsional selama transisi kontrak; sebelum integrasi final Course Analysis harus mengisinya dari kurikulum, lalu seluruh anggota menyelaraskan schema, mock, implementasi agen, dan tes.
 - Data kurikulum harus mencakup seluruh mata kuliah dan kategori; `academic_rules.json` harus memiliki versi dan status resmi yang disepakati. Transkrip harus memetakan nilai lulus, mata kuliah gagal/ulang, SKS, dan kategori kredit transfer.
 - Kredit transfer yang tidak bisa dipetakan tidak boleh otomatis dihitung sebagai SKS wajib atau pilihan. Nyatakan jumlahnya sebagai belum terklasifikasi dan hitung hanya angka yang didukung data.
 - Data saat ini adalah `partial_demo` dan aturan `academic_rules.json` berstatus tidak resmi. Hasilnya hanya demonstrasi; angka dan status tersebut bukan ketentuan akademik resmi.
 
 #### Status implementasi saat ini
 
-Repository menyediakan field progres pada kontrak/mock Profile dan ringkasan berbasis data untuk konsultasi karier. Namun Profile/Planning/Validation bawaan masih stub/mock; perhitungan progres Profile belum berasal dari implementasi transkrip lengkap, dan validator belum membuktikan kelulusan secara dinamis. Karena itu nilai `success` atau `is_valid: true` dari fixture bukan bukti syarat SKS resmi telah terpenuhi. Sebelum integrasi final, setiap pemilik agen perlu mengganti stub dengan implementasi asli yang memenuhi tanggung jawab tabel di atas.
+Repository menyediakan field progres pada kontrak/mock Profile dan route `credit_check` yang meneruskan mata kuliah target karier ke Planning dan Validation. Stub Validation secara sengaja mengembalikan status SKS `unknown`; status ini tidak boleh dianggap sebagai pemeriksaan kelulusan. Profile/Planning/Validation bawaan masih stub/mock; perhitungan progres Profile belum berasal dari implementasi transkrip lengkap, dan validator belum membuktikan kelulusan secara dinamis. Karena itu nilai `success` atau `is_valid: true` untuk validasi rencana semester bukan bukti syarat SKS kelulusan resmi terpenuhi. Sebelum integrasi final, setiap pemilik agen perlu mengganti stub dengan implementasi asli yang memenuhi tanggung jawab tabel di atas dan mengembalikan `graduation_credit_validation` hanya bila aturan serta data yang diperlukan tersedia.
 
 ### 7.3 Validasi dan revisi rencana
 

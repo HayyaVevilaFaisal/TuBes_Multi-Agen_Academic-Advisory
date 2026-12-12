@@ -1,4 +1,5 @@
 from copy import deepcopy
+import json
 import unittest
 from unittest.mock import patch
 
@@ -7,8 +8,22 @@ from agents.validation_agent import validate_study_plan
 from schemas import PlanningInput, ValidationInput
 
 
+def _mock_planning_llm(prompt):
+    context_prompt = prompt.partition("\n\nKoreksi respons sebelumnya")[0]
+    candidates = json.loads(context_prompt)["candidate_plans"]
+    plan_ids = [candidate["plan_id"] for candidate in candidates]
+    return json.dumps({"ranked_plan_ids": plan_ids})
+
+
 class TestPlanningAndValidation(unittest.TestCase):
     def setUp(self):
+        planning_llm_patch = patch(
+            "agents.planning_agent._call_planning_llm",
+            side_effect=_mock_planning_llm,
+        )
+        planning_llm_patch.start()
+        self.addCleanup(planning_llm_patch.stop)
+
         self.profile = {
             "student_id": "M001",
             "current_semester": 5,
@@ -130,6 +145,76 @@ class TestPlanningAndValidation(unittest.TestCase):
             {"course_code", "class_id", "credits"},
         )
         self.assertEqual(data["graduation_plan"], None)
+
+    def test_planning_llm_ranks_candidates_and_python_grounds_explanations(self):
+        captured = {}
+
+        def rank_candidates(prompt):
+            context = json.loads(prompt)
+            candidates = context["candidate_plans"]
+            captured["candidates"] = candidates
+            plan_ids = [candidate["plan_id"] for candidate in candidates]
+            ranked_ids = list(reversed(plan_ids))
+            return json.dumps({"ranked_plan_ids": ranked_ids})
+
+        with patch(
+            "agents.planning_agent._call_planning_llm",
+            side_effect=rank_candidates,
+        ):
+            result = generate_study_plan(self.planning_input)
+
+        plans = result["data"]["semester_plans"]
+        expected_by_id = {
+            candidate["plan_id"]: candidate for candidate in captured["candidates"]
+        }
+        self.assertEqual(
+            [plan["plan_id"] for plan in plans],
+            list(reversed(list(expected_by_id))),
+        )
+        for plan in plans:
+            candidate = expected_by_id[plan["plan_id"]]
+            self.assertEqual(plan["total_sks"], candidate["total_sks"])
+            self.assertEqual(
+                [
+                    (course["course_code"], course["class_id"], course["credits"])
+                    for course in plan["courses"]
+                ],
+                [
+                    (course["course_code"], course["class_id"], course["credits"])
+                    for course in candidate["courses"]
+                ],
+            )
+            self.assertIn(f"{plan['total_sks']} SKS", plan["rationale"])
+            self.assertIn("Target beban yang dimasukkan 21 SKS", plan["rationale"])
+            self.assertEqual(
+                plan["tradeoffs"],
+                [f"Beban rencana {21 - plan['total_sks']} SKS di bawah target."],
+            )
+            self.assertNotIn("hari pilihan", plan["rationale"])
+            self.assertNotIn("minat", plan["rationale"])
+
+    def test_planning_retries_when_llm_omits_a_candidate(self):
+        response_count = 0
+
+        def partial_reply(prompt):
+            nonlocal response_count
+            response_count += 1
+            if response_count > 1:
+                return _mock_planning_llm(
+                    prompt.partition("\n\nKoreksi respons sebelumnya")[0]
+                )
+            candidate = json.loads(prompt)["candidate_plans"][0]
+            return json.dumps({"ranked_plan_ids": [candidate["plan_id"]]})
+
+        with patch(
+            "agents.planning_agent._call_planning_llm",
+            side_effect=partial_reply,
+        ) as planning_llm:
+            result = generate_study_plan(self.planning_input)
+
+        self.assertEqual(result["status"], "success")
+        self.assertEqual(len(result["data"]["semester_plans"]), 2)
+        self.assertEqual(planning_llm.call_count, 2)
 
     def test_graduation_plan_does_not_claim_feasibility(self):
         payload = dict(self.planning_input)

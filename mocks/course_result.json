@@ -8,6 +8,7 @@
         "course_code": "IF201",
         "credits": 3,
         "priority": "high",
+        "course_type": "wajib",
         "reason": "Prasyarat IF101 telah lulus",
         "available_classes": [
           {
@@ -27,6 +28,7 @@
         "course_code": "IF202",
         "credits": 3,
         "priority": "medium",
+        "course_type": "wajib",
         "reason": "Tidak memiliki prasyarat pada data simulasi",
         "available_classes": [
           {

@@ -1,10 +1,9 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 from typing import Any
 
-DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+from tools.academic_data import current_data_dir
 
 _PRIORITY_ORDER = {"high": 0, "medium": 1, "low": 2}
 _DAYS = {"senin", "selasa", "rabu", "kamis", "jumat", "sabtu"}
@@ -12,7 +11,7 @@ _DAYS = {"senin", "selasa", "rabu", "kamis", "jumat", "sabtu"}
 
 def load_json(filename: str) -> Any:
     """Load a project data file, surfacing missing or malformed data."""
-    path = DATA_DIR / filename
+    path = current_data_dir() / filename
     with path.open("r", encoding="utf-8") as file:
         return json.load(file)
 
@@ -125,6 +124,14 @@ def _select_classes(
     passed_courses = set(profile.get("passed_courses", []))
     failed_courses = set(profile.get("failed_courses", []))
     required_courses = set(profile.get("incomplete_required_courses", []))
+    requested_courses = set(preferences.get("requested_courses", []))
+    max_days = preferences.get("max_class_days_per_week")
+    if max_days is not None and (
+        isinstance(max_days, bool)
+        or not isinstance(max_days, int)
+        or not 1 <= max_days <= 6
+    ):
+        raise ValueError("max_class_days_per_week harus berupa integer antara 1 dan 6.")
     blocked_classes = {
         class_id
         for violation in revision_feedback
@@ -141,12 +148,13 @@ def _select_classes(
     selected_courses: list[dict[str, Any]] = []
     total_sks = 0
 
-    def sort_key(course: dict[str, Any]) -> tuple[int, int, int, str]:
+    def sort_key(course: dict[str, Any]) -> tuple[int, int, int, int, str]:
         code = str(course.get("course_code", ""))
         retake_priority = 0 if code in failed_courses else 1
+        requested_priority = 0 if code in requested_courses else 1
         required_priority = 0 if code in required_courses else 1
         priority = _PRIORITY_ORDER.get(str(course.get("priority", "")).lower(), 3)
-        return retake_priority, required_priority, priority, code
+        return retake_priority, requested_priority, required_priority, priority, code
 
     for course in sorted(eligible_courses, key=sort_key):
         code = course.get("course_code")
@@ -172,6 +180,14 @@ def _select_classes(
                 continue
             if _violates_preferences(slots, preferences):
                 continue
+            selected_days = {
+                str(slot.get("day", "")).lower() for slot in occupied_slots
+            }
+            candidate_days = {
+                str(slot.get("day", "")).lower() for slot in slots
+            }
+            if max_days is not None and len(selected_days | candidate_days) > max_days:
+                continue
             chosen_class = class_option
             break
         if chosen_class is None:
@@ -187,6 +203,11 @@ def _select_classes(
         total_sks += credits
         occupied_slots.extend(chosen_class.get("schedule", []))
 
+    selected_codes = {course["course_code"] for course in selected_courses}
+    tradeoffs = [
+        f"Mata kuliah yang diminta belum dapat dipenuhi: {code}."
+        for code in sorted(requested_courses - selected_codes)
+    ]
     return {
         "plan_id": plan_id,
         "academic_year": academic_year,
@@ -197,7 +218,7 @@ def _select_classes(
             "Rencana dibentuk dari mata kuliah eligible, kapasitas kelas, "
             "batas SKS, jadwal, dan preferensi yang diberikan."
         ),
-        "tradeoffs": [],
+        "tradeoffs": tradeoffs,
     }
 
 
@@ -253,6 +274,33 @@ def build_semester_plan_alternatives(
                 term=term,
             )
         )
+
+    max_days = preferences.get("max_class_days_per_week")
+    if max_days is not None:
+        relaxed_preferences = {**preferences, "max_class_days_per_week": None}
+        relaxed_plan = _select_classes(
+            eligible_courses,
+            profile=profile,
+            preferences=relaxed_preferences,
+            revision_feedback=revision_feedback,
+            sks_cap=target_sks,
+            plan_id=f"PLAN-{profile['student_id']}-FLEX",
+            academic_year=academic_year,
+            term=term,
+        )
+        strict_course_ids = {
+            (course["course_code"], course["class_id"])
+            for course in alternatives[0]["courses"]
+        }
+        relaxed_course_ids = {
+            (course["course_code"], course["class_id"])
+            for course in relaxed_plan["courses"]
+        }
+        if relaxed_course_ids != strict_course_ids:
+            relaxed_plan["tradeoffs"].append(
+                f"Alternatif ini melonggarkan batas {max_days} hari kuliah per minggu."
+            )
+            alternatives.append(relaxed_plan)
 
     assumptions = [
         "Rencana hanya menggunakan kelas dan ketersediaan yang diberikan oleh Course Analysis.",
@@ -332,9 +380,43 @@ def build_graduation_projection(
     missing_course_codes = [code for code in outstanding if code not in credits_by_code]
     risks = [
         "Katalog kurikulum bersifat parsial; mata kuliah yang tercatat belum membuktikan seluruh syarat kelulusan.",
-        "Data input tidak memuat minimum SKS kelulusan/kategori wajib-pilihan yang terverifikasi.",
-        "Penawaran mata kuliah pada semester mendatang tidak tersedia dalam input.",
+        "Aturan SKS yang tersedia bersifat simulasi dan belum resmi.",
+        "Penawaran semester mendatang hanya tersedia untuk sebagian mata kuliah.",
     ]
+    rules_data = load_json("academic_rules.json")
+    rules = rules_data.get("academic_rules", [])
+    matching_rules = next(
+        (
+            rule
+            for rule in rules
+            if isinstance(rule, dict) and rule.get("curriculum_id") == curriculum_id
+        ),
+        None,
+    )
+    minimum_credits = (
+        matching_rules.get("minimum_graduation_credits")
+        if matching_rules
+        else None
+    )
+    total_passed = profile.get("total_credits_passed")
+    semesters_to_target = max(0, target_semester - current_semester)
+    if (
+        isinstance(minimum_credits, int)
+        and isinstance(total_passed, int)
+        and not isinstance(total_passed, bool)
+    ):
+        remaining_credits = max(0, minimum_credits - total_passed)
+        maximum_capacity = semesters_to_target * max_sks
+        capacity_result = (
+            "secara aritmetis masih dalam batas kapasitas SKS"
+            if remaining_credits <= maximum_capacity
+            else "melebihi kapasitas SKS maksimum"
+        )
+        risks.append(
+            f"Pemeriksaan kapasitas saja: sekitar {remaining_credits} SKS tersisa "
+            f"dari minimum aturan; kapasitas maksimum sampai target {maximum_capacity} "
+            f"SKS. Beban ini {capacity_result}, tetapi bukan bukti kelayakan lulus."
+        )
     if missing_course_codes:
         risks.append(
             "SKS tidak diketahui untuk mata kuliah: " + ", ".join(missing_course_codes) + "."
